@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Learner Guide — Binomial &amp; Acceptance Sampling Simulator | The Quality Breakdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@700;900&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --tqbd-primary: #8b5e2a;
+    --tqbd-bg: #faf7f2;
+    --tqbd-surface: #f5f0e8;
+    --tqbd-text: #2c2416;
+    --tqbd-accent: #5c7a5c;
+    --tqbd-secondary: #d4c5a9;
+    --tqbd-muted: #ede6d8;
+    --tqbd-label: #7a6a52;
+    --tqbd-alert: #c8673a;
+    --tqbd-terracotta: #D84426;
+    --tqbd-border: #c8b89a;
+    --radius-lg: 12px;
+    --radius-md: 8px;
+    --shadow-card: 0 2px 10px rgba(44, 36, 22, 0.06);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--tqbd-bg); color: var(--tqbd-text);
+    font-family: "Montserrat", Arial, sans-serif;
+    font-size: 14px; line-height: 1.62;
+  }
+  .guide-wrap { max-width: 1020px; margin: 0 auto; padding: 18px 20px 48px; }
+  .guide-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 16px 20px; margin-bottom: 18px;
+    background: var(--tqbd-surface); border: 1px solid var(--tqbd-border);
+    border-left: 6px solid var(--tqbd-accent); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+  .badge {
+    display: inline-block; background: var(--tqbd-accent); color: var(--tqbd-bg);
+    font-size: 10.5px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase;
+    padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+  }
+  .guide-title {
+    margin: 0 0 4px; font-family: "Lato", Arial, sans-serif; font-weight: 900; font-size: 26px;
+    line-height: 1.15; color: var(--tqbd-primary);
+  }
+  .guide-title span { color: var(--tqbd-text); border-bottom: 3px solid var(--tqbd-accent); padding-bottom: 1px; }
+  .guide-sub { margin: 0; font-size: 13px; color: var(--tqbd-label); }
+  .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    appearance: none; text-decoration: none; border: 1px solid var(--tqbd-border);
+    background: var(--tqbd-bg); color: var(--tqbd-text);
+    font-family: "Montserrat", Arial, sans-serif; font-size: 12px; font-weight: 600;
+    padding: 7px 13px; border-radius: var(--radius-md); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: var(--tqbd-muted); border-color: var(--tqbd-primary); }
+  .btn-accent { background: var(--tqbd-accent); border-color: var(--tqbd-accent); color: var(--tqbd-bg); }
+  .btn-accent:hover { background: #4b654b; border-color: #4b654b; }
+
+  .card {
+    background: var(--tqbd-surface); border: 1px solid var(--tqbd-border);
+    border-radius: var(--radius-lg); padding: 18px 22px; margin-bottom: 16px;
+    box-shadow: var(--shadow-card);
+  }
+  h2 {
+    margin: 0 0 10px; font-family: "Lato", Arial, sans-serif; font-weight: 900; font-size: 19px;
+    color: var(--tqbd-primary); border-bottom: 2px solid var(--tqbd-secondary); padding-bottom: 5px;
+  }
+  h3 { margin: 14px 0 6px; font-family: "Lato", Arial, sans-serif; font-size: 15.5px; color: var(--tqbd-text); }
+  p { margin: 0 0 10px; }
+  ul, ol { margin: 0 0 10px; padding-left: 22px; }
+  li { margin-bottom: 5px; }
+
+  .lab-box {
+    background: var(--tqbd-bg); border: 1px solid var(--tqbd-border);
+    border-left: 5px solid var(--tqbd-accent); border-radius: var(--radius-md);
+    padding: 13px 16px; margin: 12px 0;
+  }
+  .lab-box.warn { border-left-color: var(--tqbd-alert); }
+  .lab-tag {
+    display: inline-block; font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.6px; color: var(--tqbd-accent); margin-bottom: 4px;
+  }
+  .lab-box.warn .lab-tag { color: var(--tqbd-alert); }
+
+  table {
+    width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px;
+    background: var(--tqbd-bg);
+  }
+  th, td { border: 1px solid var(--tqbd-border); padding: 7px 10px; text-align: left; }
+  th { background: var(--tqbd-muted); font-weight: 700; }
+
+  .footer {
+    text-align: center; font-size: 12px; color: var(--tqbd-label);
+    margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--tqbd-border);
+  }
+  @media print {
+    .header-actions { display: none; }
+    body { background: #fff; }
+    .card { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="guide-wrap">
+  <header class="guide-header">
+    <div>
+      <div class="badge">Learner Guide</div>
+      <h1 class="guide-title">Binomial &amp; <span>Acceptance Sampling</span> Simulator</h1>
+      <p class="guide-sub">Self-paced labs for ANSI Z1.4, Deming's k1/k2 Rule, and Discrete Data Sample Sizes</p>
+    </div>
+    <div class="header-actions">
+      <a class="btn btn-accent" href="index.html">&larr; Open Simulator</a>
+      <a class="btn" href="instructor-guide.html">Instructor Guide</a>
+      <button class="btn" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2>1. What You Will Learn</h2>
+    <p>Attribute (pass/fail, good/bad, go/no-go) data follows the <strong>Binomial Distribution</strong>. Unlike continuous measurements (like length or weight), pass/fail data throws away information about <em>how close</em> a part is to the specification limit. That has three huge real-world consequences you will experience hands-on in this simulator:</p>
+    <ol>
+      <li><strong>ANSI/ASQ Z1.4 Sampling Plans</strong> accept surprisingly bad lots far more often than most people realize.</li>
+      <li><strong>Deming's k<sub>1</sub>/k<sub>2</sub> Rule</strong> proves that for a stable process, acceptance sampling is <em>never</em> the lowest-cost inspection strategy — unless your supplier is unstable (the Plot Twist!).</li>
+      <li><strong>Discrete Sample Sizes</strong> explode when defect rates get low, making it surprisingly hard to prove an improvement with pass/fail data alone.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>2. Lab 1 — Bringing ANSI/ASQ Z1.4 Alive (Tab 1)</h2>
+    <p>Many quality teams use an "AQL 1.0%" sampling plan assuming it guarantees their customer receives at most 1% defects. Let's test that assumption.</p>
+
+    <div class="lab-box">
+      <div class="lab-tag">Hands-On Exercise 1A · The AQL Illusion</div>
+      <ol>
+        <li>Open <strong>Tab 1 (Binomial &amp; ANSI Z1.4 Explorer)</strong>.</li>
+        <li>Select Lot Size <strong>281 to 500</strong>, Inspection <strong>Level II</strong>, <strong>Normal</strong>, and <strong>AQL 1.0%</strong>. Notice the table highlights <strong>Code H: n = 50, c = 1</strong> (accept on 0 or 1 defect; reject on 2+).</li>
+        <li>Drag the <strong>True Lot Defect Rate (p)</strong> slider to <strong>3.0%</strong> (three times worse than AQL!). Look at <em>P(Accept)</em>. Even at 3% defects, the plan accepts the lot over <strong>55% of the time</strong>.</li>
+        <li>Drag <strong>p</strong> up until <em>P(Accept)</em> drops to 10%. That defect rate (~7.6%) is the <strong>LTPD</strong> (Lot Tolerance Percent Defective) — the true worst-case quality that still slips through 10% of the time.</li>
+      </ol>
+    </div>
+
+    <div class="lab-box">
+      <div class="lab-tag">Hands-On Exercise 1B · Following the Arrows &amp; C=0 Plans</div>
+      <ol>
+        <li>In the interactive ANSI Z1.4 table, click <strong>Code F, AQL 1.0%</strong>. Notice the upward arrow (&uarr;) automatically resolves to <strong>Code E (n = 13, c = 0)</strong>.</li>
+        <li>Compare <strong>AQL 1.0% Normal (n = 50, c = 1)</strong> against the quick-preset <strong>C=0 AQL 1.0% (n = 13, c = 0)</strong>. Which one has a steeper OC curve? Which one rejects good 1% lots more often (higher Producer's Risk &alpha;)?</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. Lab 2 — Deming's k<sub>1</sub>/k<sub>2</sub> Game (Tab 2)</h2>
+    <p>W. Edwards Deming's famous all-or-none inspection rule compares two unit costs:</p>
+    <ul>
+      <li><strong>k<sub>1</sub></strong> = Cost to inspect one unit.</li>
+      <li><strong>k<sub>2</sub></strong> = Downstream cost when one defective unit escapes to the next operation or customer.</li>
+    </ul>
+
+    <div class="lab-box">
+      <div class="lab-tag">Hands-On Exercise 2A · The Four Classroom Groups</div>
+      <ol>
+        <li>Switch to <strong>Tab 2 (Deming's k1/k2 Game)</strong>.</li>
+        <li>Click each of the four classroom preset buttons (<strong>Grp 1</strong> through <strong>Grp 4</strong>) where p = 25% (diamonds in a deck of cards) and n = 3, c = 0.</li>
+        <li>Compare <strong>p (25%)</strong> against the threshold <strong>k<sub>1</sub>/k<sub>2</sub></strong> in each group. Record which plan has the lowest expected cost:</li>
+      </ol>
+      <table>
+        <thead>
+          <tr><th>Group</th><th>k<sub>1</sub> / k<sub>2</sub></th><th>Threshold (k<sub>1</sub>/k<sub>2</sub>)</th><th>Compare to p = 25%</th><th>Lowest Cost Plan</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Group 1</td><td>$1 / $10</td><td>10.0%</td><td>p &gt; k<sub>1</sub>/k<sub>2</sub></td><td>100% Inspection</td></tr>
+          <tr><td>Group 2</td><td>$5 / $10</td><td>50.0%</td><td>p &lt; k<sub>1</sub>/k<sub>2</sub></td><td>Zero Inspection</td></tr>
+          <tr><td>Group 3</td><td>$5 / $25</td><td>20.0%</td><td>p &gt; k<sub>1</sub>/k<sub>2</sub></td><td>100% Inspection</td></tr>
+          <tr><td>Group 4</td><td>$5 / $15</td><td>33.3%</td><td>p &lt; k<sub>1</sub>/k<sub>2</sub></td><td>Zero Inspection</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-bottom:0;"><strong>Key Check:</strong> Click <strong>Deal 10 Lots</strong> several times. On a lucky 10-lot streak, sampling might occasionally look close — now click <strong>Run 100 Lots (Avg)</strong> to watch the true long-run winner lock in.</p>
+    </div>
+
+    <div class="lab-box warn">
+      <div class="lab-tag">Hands-On Exercise 2B · The Plot Twist (Unstable Supplier)</div>
+      <ol>
+        <li>Toggle <strong>Plot Twist: Unstable Supplier</strong> ON.</li>
+        <li>Now 80% of lots come in clean (p<sub>good</sub> = 0.5%) and 20% are rogue bad lots (p<sub>bad</sub> = 35%).</li>
+        <li>Look at the three cost KPI cards: <strong>Acceptance Sampling now beats BOTH Zero Inspection and 100% Inspection!</strong></li>
+        <li>Why? Because sampling acts as a cheap "smoke alarm" — passing good lots with minimal inspection while catching rogue lots for 100% screening.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>4. Lab 3 — Confidence Intervals &amp; Proving Improvement (Tab 3)</h2>
+
+    <div class="lab-box">
+      <div class="lab-tag">Hands-On Exercise 3A · The "Zero Defects" Trap</div>
+      <ol>
+        <li>Open <strong>Tab 3</strong> and click <strong>0 / 30 ("Zero Defects!")</strong> in Part A.</li>
+        <li>Even with 0 defects found in 30 parts, the 95% upper bound is <strong>11.57%</strong> (over 115,000 PPM!).</li>
+        <li>Drag <strong>Units Inspected</strong> up to 300 with 0 defects. Notice you still can't claim better than ~1.2% (two-sided) or ~1.0% (one-sided / Rule of 3: 3 / 300 = 1%).</li>
+      </ol>
+    </div>
+
+    <div class="lab-box">
+      <div class="lab-tag">Hands-On Exercise 3B · How Many Parts to Prove You Cut Defects in Half?</div>
+      <ol>
+        <li>In Part B, click the presets in order: <strong>10% &rarr; 5%</strong>, then <strong>5% &rarr; 2.5%</strong>, then <strong>2% &rarr; 1%</strong>, then <strong>1% &rarr; 0.5%</strong>.</li>
+        <li>Watch the required sample size per state jump from ~343 units to ~714 to ~1,826 to ~3,678 units — even though every single scenario is the exact same <strong>2&times; (50%) improvement</strong>!</li>
+        <li><strong>Takeaway:</strong> Whenever a process gets below ~1% defects, pass/fail testing becomes painfully slow and expensive. Whenever possible, measure a <em>continuous variable</em> (dimensions, force, temperature, cycle time) instead of just pass/fail.</li>
+      </ol>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <strong>The Quality Breakdown</strong> — Learner Guide · Binomial &amp; Acceptance Sampling Simulator
+  </footer>
+</div>
+</body>
+</html>

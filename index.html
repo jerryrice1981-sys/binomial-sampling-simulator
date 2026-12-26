@@ -1,0 +1,2853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Binomial &amp; Acceptance Sampling Simulator — The Quality Breakdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@700;900&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --tqbd-primary: #8b5e2a;
+    --tqbd-bg: #faf7f2;
+    --tqbd-surface: #f5f0e8;
+    --tqbd-text: #2c2416;
+    --tqbd-accent: #5c7a5c;
+    --tqbd-secondary: #d4c5a9;
+    --tqbd-muted: #ede6d8;
+    --tqbd-label: #7a6a52;
+    --tqbd-alert: #c8673a;
+    --tqbd-chart: #d4924a;
+    --tqbd-terracotta: #D84426;
+    --tqbd-border: #c8b89a;
+    --tqbd-blue: #3b6998;
+    --radius-lg: 12px;
+    --radius-md: 8px;
+    --radius-sm: 5px;
+    --shadow-card: 0 2px 10px rgba(44, 36, 22, 0.06);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--tqbd-bg);
+    color: var(--tqbd-text);
+    font-family: "Montserrat", Arial, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .sim-app {
+    max-width: 1460px;
+    margin: 0 auto;
+    padding: 14px 16px 36px;
+  }
+
+  /* Header */
+  .sim-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 16px;
+    margin-bottom: 12px;
+    background: var(--tqbd-surface);
+    border: 1px solid var(--tqbd-border);
+    border-left: 5px solid var(--tqbd-primary);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+
+  .sim-left-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .sim-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .sim-logo {
+    height: 36px;
+    width: auto;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+
+  .sim-title {
+    margin: 0;
+    font-family: "Lato", Arial, sans-serif;
+    font-weight: 900;
+    font-size: 22px;
+    line-height: 1.15;
+    color: var(--tqbd-primary);
+  }
+
+  .sim-title span {
+    color: var(--tqbd-text);
+    border-bottom: 3px solid var(--tqbd-alert);
+    padding-bottom: 1px;
+  }
+
+  .sim-right-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 6px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .sim-brand-caption {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--tqbd-label);
+    letter-spacing: 0.15px;
+    max-width: 280px;
+    line-height: 1.4;
+  }
+
+  .guide-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .guide-link-btn {
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--tqbd-border);
+    background: var(--tqbd-bg);
+    color: var(--tqbd-primary);
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .guide-link-btn:hover {
+    background: var(--tqbd-primary);
+    border-color: var(--tqbd-primary);
+    color: var(--tqbd-bg);
+  }
+
+  .guide-link-btn.learner {
+    color: #3d593d;
+    border-color: rgba(92, 122, 92, 0.55);
+  }
+
+  .guide-link-btn.learner:hover {
+    background: var(--tqbd-accent);
+    border-color: var(--tqbd-accent);
+    color: var(--tqbd-bg);
+  }
+
+  /* Primary Tabs */
+  .tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+    background: var(--tqbd-surface);
+    padding: 6px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--tqbd-border);
+    box-shadow: var(--shadow-card);
+  }
+
+  .tab-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--tqbd-label);
+    font-family: "Lato", Arial, sans-serif;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 8px 16px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .tab-btn:hover {
+    background: var(--tqbd-muted);
+    color: var(--tqbd-text);
+  }
+
+  .tab-btn[aria-selected="true"] {
+    background: var(--tqbd-primary);
+    color: var(--tqbd-bg);
+    box-shadow: 0 2px 6px rgba(139, 94, 42, 0.25);
+  }
+
+  .tab-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 900;
+    background: rgba(44, 36, 22, 0.12);
+  }
+
+  .tab-btn[aria-selected="true"] .tab-num {
+    background: rgba(250, 247, 242, 0.24);
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Buttons */
+  .btn {
+    appearance: none;
+    border: 1px solid var(--tqbd-border);
+    background: var(--tqbd-bg);
+    color: var(--tqbd-text);
+    font-family: "Montserrat", Arial, sans-serif;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--tqbd-muted);
+    border-color: var(--tqbd-primary);
+  }
+
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+
+  .btn-primary {
+    background: var(--tqbd-primary);
+    border-color: var(--tqbd-primary);
+    color: var(--tqbd-bg);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #734d21;
+    border-color: #734d21;
+  }
+
+  .btn-accent {
+    background: var(--tqbd-accent);
+    border-color: var(--tqbd-accent);
+    color: var(--tqbd-bg);
+  }
+
+  .btn-accent:hover:not(:disabled) {
+    background: #4b654b;
+    border-color: #4b654b;
+  }
+
+  .btn-alert {
+    background: var(--tqbd-alert);
+    border-color: var(--tqbd-alert);
+    color: var(--tqbd-bg);
+  }
+
+  .btn-alert:hover:not(:disabled) {
+    background: #b0552b;
+    border-color: #b0552b;
+  }
+
+  .btn-sm {
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+  }
+
+  .btn.active-preset {
+    background: var(--tqbd-primary);
+    border-color: var(--tqbd-primary);
+    color: var(--tqbd-bg);
+  }
+
+  /* Layout Grids */
+  .grid-2col {
+    display: grid;
+    grid-template-columns: 350px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+
+  .grid-charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--tqbd-surface);
+    border: 1px solid var(--tqbd-border);
+    border-radius: var(--radius-lg);
+    padding: 13px 15px;
+    box-shadow: var(--shadow-card);
+    margin-bottom: 12px;
+  }
+
+  .card:last-child { margin-bottom: 0; }
+
+  .card-title {
+    margin: 0 0 8px;
+    font-family: "Lato", Arial, sans-serif;
+    font-weight: 900;
+    font-size: 14.5px;
+    color: var(--tqbd-primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .card-sub {
+    font-size: 11.5px;
+    color: var(--tqbd-label);
+    margin: -4px 0 10px;
+  }
+
+  /* Sliders & Controls */
+  .control-group {
+    margin-bottom: 11px;
+  }
+
+  .control-group:last-child { margin-bottom: 0; }
+
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .control-val {
+    font-family: "Lato", Arial, sans-serif;
+    font-weight: 900;
+    font-size: 13px;
+    color: var(--tqbd-primary);
+    background: var(--tqbd-bg);
+    border: 1px solid var(--tqbd-border);
+    padding: 1px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--tqbd-primary);
+    cursor: pointer;
+    height: 6px;
+  }
+
+  select, input[type="number"] {
+    font-family: "Montserrat", Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tqbd-text);
+    background: var(--tqbd-bg);
+    border: 1px solid var(--tqbd-border);
+    border-radius: var(--radius-sm);
+    padding: 5px 8px;
+    width: 100%;
+  }
+
+  .inline-selects {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  /* KPI Strip */
+  .kpi-card {
+    background: var(--tqbd-bg);
+    border: 1px solid var(--tqbd-border);
+    border-top: 3px solid var(--tqbd-primary);
+    border-radius: var(--radius-md);
+    padding: 9px 11px;
+  }
+
+  .kpi-card.accent { border-top-color: var(--tqbd-accent); }
+  .kpi-card.alert { border-top-color: var(--tqbd-alert); }
+  .kpi-card.terracotta { border-top-color: var(--tqbd-terracotta); }
+  .kpi-card.blue { border-top-color: var(--tqbd-blue); }
+
+  .kpi-card.winner {
+    background: #eef5ee;
+    border-color: var(--tqbd-accent);
+    box-shadow: 0 0 0 2px rgba(92, 122, 92, 0.22);
+  }
+
+  .kpi-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--tqbd-label);
+    margin-bottom: 3px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .kpi-value {
+    font-family: "Lato", Arial, sans-serif;
+    font-weight: 900;
+    font-size: 20px;
+    color: var(--tqbd-text);
+    line-height: 1.15;
+  }
+
+  .kpi-detail {
+    font-size: 11px;
+    color: var(--tqbd-label);
+    margin-top: 3px;
+  }
+
+  .winner-badge {
+    font-size: 9.5px;
+    font-weight: 800;
+    background: var(--tqbd-accent);
+    color: var(--tqbd-bg);
+    padding: 1px 6px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  /* Insight / Callout Banner */
+  .insight-box {
+    background: var(--tqbd-bg);
+    border: 1px solid var(--tqbd-border);
+    border-left: 4px solid var(--tqbd-accent);
+    border-radius: var(--radius-md);
+    padding: 10px 13px;
+    font-size: 12.5px;
+    margin-top: 10px;
+  }
+
+  .insight-box.warn {
+    border-left-color: var(--tqbd-alert);
+    background: #fdf6f0;
+  }
+
+  .insight-box.twist {
+    border-left-color: var(--tqbd-blue);
+    background: #f2f6fa;
+  }
+
+  /* Canvas wrappers */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 270px;
+    background: var(--tqbd-bg);
+    border: 1px solid var(--tqbd-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .chart-wrap.tall { height: 300px; }
+  .chart-wrap.short { height: 220px; }
+
+  .chart-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ANSI Z1.4 Interactive Table */
+  .table-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--tqbd-border);
+    border-radius: var(--radius-md);
+    background: var(--tqbd-bg);
+  }
+
+  table.z14-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  table.z14-table th, table.z14-table td {
+    border: 1px solid var(--tqbd-secondary);
+    padding: 4px 5px;
+    white-space: nowrap;
+  }
+
+  table.z14-table thead th {
+    background: var(--tqbd-muted);
+    color: var(--tqbd-text);
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+  }
+
+  table.z14-table tbody td.clickable {
+    cursor: pointer;
+    transition: background 0.1s ease;
+  }
+
+  table.z14-table tbody td.clickable:hover {
+    background: #e8dcc8;
+  }
+
+  table.z14-table tr.active-row {
+    background: rgba(212, 146, 74, 0.14);
+  }
+
+  table.z14-table td.active-col {
+    background: rgba(212, 146, 74, 0.14);
+  }
+
+  table.z14-table td.active-cell {
+    background: var(--tqbd-primary) !important;
+    color: var(--tqbd-bg) !important;
+    font-weight: 900;
+    box-shadow: inset 0 0 0 2px var(--tqbd-text);
+  }
+
+  table.z14-table td.arrow-cell {
+    color: var(--tqbd-label);
+    font-size: 12px;
+  }
+
+  table.z14-table td.resolved-cell {
+    background: rgba(92, 122, 92, 0.28) !important;
+    font-weight: 800;
+    box-shadow: inset 0 0 0 2px var(--tqbd-accent);
+  }
+
+  /* Toggle Switch */
+  .twist-toggle-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 11px;
+    background: var(--tqbd-bg);
+    border: 1px solid var(--tqbd-border);
+    border-radius: var(--radius-md);
+    margin-bottom: 10px;
+  }
+
+  .twist-toggle-box.active {
+    background: #eef4fa;
+    border-color: var(--tqbd-blue);
+  }
+
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 42px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+
+  .switch input { opacity: 0; width: 0; height: 0; }
+
+  .slider-switch {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: var(--tqbd-secondary);
+    transition: 0.2s;
+    border-radius: 999px;
+  }
+
+  .slider-switch:before {
+    position: absolute;
+    content: "";
+    height: 16px;
+    width: 16px;
+    left: 3px;
+    bottom: 3px;
+    background-color: var(--tqbd-bg);
+    transition: 0.2s;
+    border-radius: 50%;
+  }
+
+  input:checked + .slider-switch { background-color: var(--tqbd-blue); }
+  input:checked + .slider-switch:before { transform: translateX(20px); }
+
+  /* Deal 10 Lots Table */
+  table.lots-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    text-align: center;
+  }
+
+  table.lots-table th, table.lots-table td {
+    border: 1px solid var(--tqbd-secondary);
+    padding: 5px 6px;
+  }
+
+  table.lots-table thead th {
+    background: var(--tqbd-muted);
+    font-weight: 700;
+    font-size: 11px;
+  }
+
+  table.lots-table tfoot td {
+    background: var(--tqbd-muted);
+    font-weight: 800;
+  }
+
+  .lot-pips {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    justify-content: center;
+    max-width: 170px;
+  }
+
+  .pip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 16px;
+    border-radius: 2px;
+    font-size: 10px;
+    line-height: 1;
+    border: 1px solid #c8b89a;
+    background: #fff;
+    color: #2c2416;
+  }
+
+  .pip.defect {
+    background: #fde8e3;
+    border-color: var(--tqbd-terracotta);
+    color: var(--tqbd-terracotta);
+    font-weight: 900;
+  }
+
+  .pip.sampled {
+    box-shadow: 0 0 0 1.5px var(--tqbd-primary);
+  }
+
+  .badge-accept {
+    display: inline-block;
+    background: rgba(92, 122, 92, 0.18);
+    color: #365036;
+    font-weight: 700;
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .badge-reject {
+    display: inline-block;
+    background: rgba(216, 68, 38, 0.16);
+    color: #9e2d15;
+    font-weight: 700;
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .badge-rogue {
+    display: inline-block;
+    background: #f5d6cc;
+    color: #8f2610;
+    font-weight: 800;
+    font-size: 9.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-left: 4px;
+  }
+
+  /* Section divider */
+  .section-divider {
+    border: none;
+    border-top: 1px dashed var(--tqbd-border);
+    margin: 12px 0;
+  }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--tqbd-label);
+    margin-top: 6px;
+  }
+
+  .legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: -1px;
+  }
+
+  .sim-footer {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--tqbd-label);
+    border-top: 1px solid var(--tqbd-border);
+    padding-top: 12px;
+  }
+
+  @media (max-width: 1024px) {
+    .grid-2col, .grid-charts, .grid-4 {
+      grid-template-columns: 1fr;
+    }
+    .grid-3 {
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+    .sim-header {
+      grid-template-columns: 1fr;
+    }
+    .sim-right-brand {
+      align-items: flex-start;
+      text-align: left;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="sim-app">
+
+  <!-- Header -->
+  <header class="sim-header">
+    <div class="sim-left-group">
+      <div class="sim-title-row">
+        <img src="tqbd-logo-header.png" alt="The Quality Breakdown" class="sim-logo" onerror="this.style.display='none'" />
+        <h1 class="sim-title">Binomial &amp; <span>Acceptance Sampling</span> Simulator</h1>
+      </div>
+    </div>
+    <div class="sim-right-brand">
+      <div class="sim-brand-caption">The Quality Breakdown — Interactive Attribute Data, ANSI Z1.4 &amp; Deming k1/k2 Lab</div>
+      <div class="guide-links">
+        <a class="guide-link-btn learner" href="learner-guide.html" target="_blank" rel="noopener">Learner Guide</a>
+        <a class="guide-link-btn" href="instructor-guide.html" target="_blank" rel="noopener">Instructor Guide</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Navigation Tabs -->
+  <nav class="tab-bar" role="tablist" aria-label="Simulator Modules">
+    <button class="tab-btn" role="tab" id="tab-btn-1" aria-selected="true" aria-controls="panel-1" data-tab="panel-1">
+      <span class="tab-num">1</span> Binomial &amp; ANSI Z1.4 Explorer
+    </button>
+    <button class="tab-btn" role="tab" id="tab-btn-2" aria-selected="false" aria-controls="panel-2" data-tab="panel-2">
+      <span class="tab-num">2</span> Deming's k1/k2 Game &amp; 10-Lot Simulator
+    </button>
+    <button class="tab-btn" role="tab" id="tab-btn-3" aria-selected="false" aria-controls="panel-3" data-tab="panel-3">
+      <span class="tab-num">3</span> Confidence Intervals &amp; Improvement Sample Size
+    </button>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 1: BINOMIAL & ANSI Z1.4 EXPLORER                                  -->
+  <!-- ===================================================================== -->
+  <section id="panel-1" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-1">
+    <div class="grid-2col">
+      <!-- Left Controls -->
+      <div>
+        <div class="card">
+          <h2 class="card-title">ANSI/ASQ Z1.4 Plan Picker</h2>
+          <p class="card-sub">Select lot size, inspection level, severity &amp; AQL (MIL-STD-105E single sampling).</p>
+
+          <div class="inline-selects">
+            <div>
+              <label for="z14-lot-range" style="font-size:11px;font-weight:700;color:var(--tqbd-label);display:block;margin-bottom:3px;">Lot Size Range (N)</label>
+              <select id="z14-lot-range">
+                <option value="0">2 to 8 (N=8)</option>
+                <option value="1">9 to 15 (N=15)</option>
+                <option value="2">16 to 25 (N=25)</option>
+                <option value="3">26 to 50 (N=50)</option>
+                <option value="4">51 to 90 (N=90)</option>
+                <option value="5">91 to 150 (N=150)</option>
+                <option value="6">151 to 280 (N=250)</option>
+                <option value="7" selected>281 to 500 (N=500)</option>
+                <option value="8">501 to 1,200 (N=1,000)</option>
+                <option value="9">1,201 to 3,200 (N=2,000)</option>
+                <option value="10">3,201 to 10,000 (N=5,000)</option>
+                <option value="11">10,001 to 35,000 (N=20,000)</option>
+                <option value="12">35,001 to 150,000 (N=50,000)</option>
+                <option value="13">150,001 to 500,000 (N=200,000)</option>
+                <option value="14">500,001 &amp; over (N=1,000,000)</option>
+              </select>
+            </div>
+            <div>
+              <label for="z14-level" style="font-size:11px;font-weight:700;color:var(--tqbd-label);display:block;margin-bottom:3px;">Inspection Level</label>
+              <select id="z14-level">
+                <option value="I">Level I (Reduced effort)</option>
+                <option value="II" selected>Level II (Standard)</option>
+                <option value="III">Level III (Extra effort)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="inline-selects">
+            <div>
+              <label for="z14-severity" style="font-size:11px;font-weight:700;color:var(--tqbd-label);display:block;margin-bottom:3px;">Severity</label>
+              <select id="z14-severity">
+                <option value="normal" selected>Normal (Table II-A)</option>
+                <option value="tightened">Tightened (Table II-B)</option>
+              </select>
+            </div>
+            <div>
+              <label for="z14-aql" style="font-size:11px;font-weight:700;color:var(--tqbd-label);display:block;margin-bottom:3px;">AQL (%)</label>
+              <select id="z14-aql">
+                <option value="0.10">0.10%</option>
+                <option value="0.25">0.25%</option>
+                <option value="0.40">0.40%</option>
+                <option value="0.65">0.65%</option>
+                <option value="1.0" selected>1.0%</option>
+                <option value="1.5">1.5%</option>
+                <option value="2.5">2.5%</option>
+                <option value="4.0">4.0%</option>
+                <option value="6.5">6.5%</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="font-size:11px;font-weight:700;color:var(--tqbd-label);margin-bottom:4px;">Quick-Apply Common Plans</div>
+          <div class="preset-row">
+            <button class="btn btn-sm" data-z14-preset="aql1">AQL 1.0% (H: 50, 1)</button>
+            <button class="btn btn-sm" data-z14-preset="aql25">AQL 2.5% (H: 50, 3)</button>
+            <button class="btn btn-sm" data-z14-preset="aql065">AQL 0.65% (J: 80, 1)</button>
+            <button class="btn btn-sm" data-z14-preset="c0_1">C=0 AQL 1.0% (n=13, c=0)</button>
+            <button class="btn btn-sm" data-z14-preset="c0_25">C=0 AQL 2.5% (n=8, c=0)</button>
+            <button class="btn btn-sm" data-z14-preset="card">Card Game (n=3, c=0)</button>
+          </div>
+
+          <hr class="section-divider" />
+
+          <h3 style="margin:0 0 8px;font-family:'Lato',sans-serif;font-size:13px;color:var(--tqbd-primary);">Manual Plan &amp; True Defect Rate</h3>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Sample Size (n)</span>
+              <span class="control-val" id="t1-n-val">50</span>
+            </div>
+            <input type="range" id="t1-n" min="2" max="500" step="1" value="50" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Acceptance Number (c = Ac)</span>
+              <span class="control-val" id="t1-c-val">1 (Re = 2)</span>
+            </div>
+            <input type="range" id="t1-c" min="0" max="25" step="1" value="1" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>True Lot Defect Rate (p)</span>
+              <span class="control-val" id="t1-p-val">3.0%</span>
+            </div>
+            <input type="range" id="t1-p" min="0.1" max="30" step="0.1" value="3.0" />
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btn-send-to-k1k2">Send This Plan to k1/k2 Game &rarr;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Visuals & Table -->
+      <div>
+        <!-- KPI Strip -->
+        <div class="grid-4" style="margin-bottom:12px;">
+          <div class="kpi-card accent">
+            <div class="kpi-label">Active Plan</div>
+            <div class="kpi-value" id="t1-kpi-plan">n=50, c=1</div>
+            <div class="kpi-detail" id="t1-kpi-code">Code H · Lot N=500</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">P(Accept) at p</div>
+            <div class="kpi-value" id="t1-kpi-pa">55.5%</div>
+            <div class="kpi-detail" id="t1-kpi-pa-sub">At p = 3.0% true defects</div>
+          </div>
+          <div class="kpi-card alert">
+            <div class="kpi-label">Producer / Consumer Risk</div>
+            <div class="kpi-value" id="t1-kpi-ltpd">LTPD 7.6%</div>
+            <div class="kpi-detail" id="t1-kpi-alpha">&alpha; at AQL = 8.9%</div>
+          </div>
+          <div class="kpi-card blue">
+            <div class="kpi-label">AOQL / ATI</div>
+            <div class="kpi-value" id="t1-kpi-aoql">1.51%</div>
+            <div class="kpi-detail" id="t1-kpi-ati">ATI at p = 250 units</div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid-charts" style="margin-bottom:12px;">
+          <div class="card" style="margin-bottom:0;">
+            <h3 class="card-title">Binomial PMF: P(X = k defects in sample n)</h3>
+            <p class="card-sub">Green bars (&le; c) accept the lot; terracotta bars (&gt; c) reject it.</p>
+            <div class="chart-wrap">
+              <canvas id="canvas-pmf"></canvas>
+            </div>
+            <div class="legend-row">
+              <span><span class="legend-dot" style="background:var(--tqbd-accent);"></span>Accept (k &le; c)</span>
+              <span><span class="legend-dot" style="background:var(--tqbd-terracotta);"></span>Reject (k &gt; c)</span>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:0;">
+            <h3 class="card-title">Operating Characteristic (OC) &amp; AOQ Curve</h3>
+            <p class="card-sub">Probability of accepting a lot as true defect rate p increases.</p>
+            <div class="chart-wrap">
+              <canvas id="canvas-oc"></canvas>
+            </div>
+            <div class="legend-row">
+              <span><span class="legend-dot" style="background:var(--tqbd-primary);"></span>OC Curve P(Accept)</span>
+              <span><span class="legend-dot" style="background:var(--tqbd-accent);"></span>AQL</span>
+              <span><span class="legend-dot" style="background:var(--tqbd-terracotta);"></span>Current p</span>
+              <span><span class="legend-dot" style="background:var(--tqbd-blue);"></span>LTPD (P<sub>a</sub>=10%)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="insight-box warn" id="t1-insight"></div>
+
+        <!-- Interactive ANSI Z1.4 Table -->
+        <div class="card" style="margin-top:12px;">
+          <h3 class="card-title">
+            <span>Interactive ANSI/ASQ Z1.4 Single Sampling Table (<span id="z14-table-mode-label">Normal — Table II-A</span>)</span>
+            <span style="font-size:11px;font-weight:600;color:var(--tqbd-label);">Click any cell to apply that plan</span>
+          </h3>
+          <p class="card-sub">Highlighted row = active Code Letter; highlighted column = active AQL. Arrows (&darr; / &uarr;) automatically resolve to the first valid plan (green highlight).</p>
+          <div class="table-scroll">
+            <table class="z14-table" id="z14-table"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 2: DEMING'S k1/k2 GAME & 10-LOT SIMULATOR                         -->
+  <!-- ===================================================================== -->
+  <section id="panel-2" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-2">
+    <div class="grid-2col">
+      <!-- Left Controls -->
+      <div>
+        <div class="card">
+          <h2 class="card-title">Deming's k1/k2 Parameters</h2>
+          <p class="card-sub">Compare Zero Inspection, 100% Inspection, and Acceptance Sampling (n, c).</p>
+
+          <!-- Classroom Presets -->
+          <div style="font-size:11px;font-weight:700;color:var(--tqbd-label);margin-bottom:4px;">Card Game Classroom Groups (N=10, n=3, c=0, p=25%)</div>
+          <div class="preset-row" style="margin-bottom:10px;">
+            <button class="btn btn-sm" data-k1k2-preset="g1">Grp 1: $1 / $10</button>
+            <button class="btn btn-sm" data-k1k2-preset="g2">Grp 2: $5 / $10</button>
+            <button class="btn btn-sm" data-k1k2-preset="g3">Grp 3: $5 / $25</button>
+            <button class="btn btn-sm" data-k1k2-preset="g4">Grp 4: $5 / $15</button>
+          </div>
+
+          <div style="font-size:11px;font-weight:700;color:var(--tqbd-label);margin-bottom:4px;">Common ANSI Z1.4 Production Presets</div>
+          <div class="preset-row" style="margin-bottom:12px;">
+            <button class="btn btn-sm" data-k1k2-preset="ansi1">Lot 500 · AQL 1.0 (50, 1)</button>
+            <button class="btn btn-sm" data-k1k2-preset="ansi25">Lot 500 · AQL 2.5 (50, 3)</button>
+            <button class="btn btn-sm" data-k1k2-preset="ansic0">Lot 500 · C=0 (13, 0)</button>
+          </div>
+
+          <!-- Plot Twist Toggle -->
+          <div class="twist-toggle-box" id="twist-box">
+            <div>
+              <div style="font-weight:800;font-size:12px;color:var(--tqbd-blue);">Plot Twist: Unstable Supplier</div>
+              <div style="font-size:10.5px;color:var(--tqbd-label);">Mix good lots + occasional rogue bad lots</div>
+            </div>
+            <label class="switch" aria-label="Toggle Unstable Supplier Plot Twist">
+              <input type="checkbox" id="k-twist-toggle" />
+              <span class="slider-switch"></span>
+            </label>
+          </div>
+
+          <!-- Unstable controls (hidden unless active) -->
+          <div id="twist-controls" style="display:none;background:#f2f6fa;border:1px solid #b8cde0;border-radius:8px;padding:9px 10px;margin-bottom:11px;">
+            <div class="control-group">
+              <div class="control-label">
+                <span>Good Lot Defect Rate (p<sub>good</sub>)</span>
+                <span class="control-val" id="k-pgood-val">0.5%</span>
+              </div>
+              <input type="range" id="k-pgood" min="0.1" max="10" step="0.1" value="0.5" />
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>Rogue Bad Lot Defect Rate (p<sub>bad</sub>)</span>
+                <span class="control-val" id="k-pbad-val">35.0%</span>
+              </div>
+              <input type="range" id="k-pbad" min="5" max="60" step="1" value="35" />
+            </div>
+            <div class="control-group">
+              <div class="control-label">
+                <span>% of Lots That Are Rogue Bad Lots</span>
+                <span class="control-val" id="k-qbad-val">20%</span>
+              </div>
+              <input type="range" id="k-qbad" min="5" max="50" step="1" value="20" />
+            </div>
+          </div>
+
+          <!-- Core Sliders -->
+          <div class="control-group">
+            <div class="control-label">
+              <span>Lot Size (N)</span>
+              <span class="control-val" id="k-N-val">10</span>
+            </div>
+            <input type="range" id="k-N" min="5" max="1000" step="5" value="10" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Sample Size (n)</span>
+              <span class="control-val" id="k-n-val">3</span>
+            </div>
+            <input type="range" id="k-n" min="1" max="200" step="1" value="3" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Acceptance Number (c)</span>
+              <span class="control-val" id="k-c-val">0</span>
+            </div>
+            <input type="range" id="k-c" min="0" max="20" step="1" value="0" />
+          </div>
+
+          <div class="control-group" id="k-p-group">
+            <div class="control-label">
+              <span>Process Defect Rate (p)</span>
+              <span class="control-val" id="k-p-val">25.0%</span>
+            </div>
+            <input type="range" id="k-p" min="0.5" max="50" step="0.5" value="25" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Unit Inspection Cost (k<sub>1</sub>)</span>
+              <span class="control-val" id="k-k1-val">$5.00</span>
+            </div>
+            <input type="range" id="k-k1" min="0.5" max="25" step="0.5" value="5" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Downstream Failure Cost (k<sub>2</sub>)</span>
+              <span class="control-val" id="k-k2-val">$15.00</span>
+            </div>
+            <input type="range" id="k-k2" min="2" max="200" step="1" value="15" />
+          </div>
+
+          <hr class="section-divider" />
+
+          <!-- Mistake Proofing Payback Mini-Card -->
+          <h3 style="margin:0 0 6px;font-family:'Lato',sans-serif;font-size:13px;color:var(--tqbd-primary);">Mistake-Proofing (Poka-Yoke) Payback</h3>
+          <p style="font-size:11px;color:var(--tqbd-label);margin:0 0 8px;">How much capital can you invest in mistake-proofing to eliminate the defect?</p>
+          <div class="inline-selects">
+            <div>
+              <label for="mp-vol" style="font-size:10.5px;font-weight:700;color:var(--tqbd-label);display:block;margin-bottom:2px;">Annual Volume</label>
+              <input type="number" id="mp-vol" value="10000" min="100" step="1000" />
+            </div>
+            <div>
+              <label for="mp-rework" style="font-size:10.5px;font-weight:700;color:var(--tqbd-label);display:block;margin-bottom:2px;">Rework/Scrap ($/def)</label>
+              <input type="number" id="mp-rework" value="5" min="0" step="1" />
+            </div>
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>Target Payback Period</span>
+              <span class="control-val" id="mp-months-val">6 months</span>
+            </div>
+            <input type="range" id="mp-months" min="3" max="24" step="1" value="6" />
+          </div>
+          <div class="kpi-card accent" style="margin-top:8px;">
+            <div class="kpi-label">Max Poka-Yoke Budget</div>
+            <div class="kpi-value" id="mp-budget">$25,000</div>
+            <div class="kpi-detail" id="mp-detail">Annual defect + best plan cost: $50,000/yr</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Visuals & 10-Lot Game -->
+      <div>
+        <!-- Cost Comparison KPIs -->
+        <div class="grid-4" style="margin-bottom:12px;">
+          <div class="kpi-card" id="card-cost-zero">
+            <div class="kpi-label"><span>Zero Inspection</span><span id="win-zero"></span></div>
+            <div class="kpi-value" id="k-cost-zero">$37.50</div>
+            <div class="kpi-detail" id="k-unit-zero">$3.75 / unit</div>
+          </div>
+          <div class="kpi-card" id="card-cost-100">
+            <div class="kpi-label"><span>100% Inspection</span><span id="win-100"></span></div>
+            <div class="kpi-value" id="k-cost-100">$50.00</div>
+            <div class="kpi-detail" id="k-unit-100">$5.00 / unit</div>
+          </div>
+          <div class="kpi-card" id="card-cost-samp">
+            <div class="kpi-label"><span>Sampling (n, c)</span><span id="win-samp"></span></div>
+            <div class="kpi-value" id="k-cost-samp">$44.73</div>
+            <div class="kpi-detail" id="k-unit-samp">$4.47 / unit</div>
+          </div>
+          <div class="kpi-card alert">
+            <div class="kpi-label">Deming Threshold k<sub>1</sub>/k<sub>2</sub></div>
+            <div class="kpi-value" id="k-ratio">33.3%</div>
+            <div class="kpi-detail" id="k-rule-status">p (25.0%) &lt; 33.3%</div>
+          </div>
+        </div>
+
+        <!-- Cost vs p Chart -->
+        <div class="card">
+          <h3 class="card-title">
+            <span id="k-chart-title">Expected Lot Cost vs. Defect Rate (p)</span>
+            <span style="font-size:11px;font-weight:600;color:var(--tqbd-label);">Break-even at p = k<sub>1</sub> / k<sub>2</sub></span>
+          </h3>
+          <div class="chart-wrap">
+            <canvas id="canvas-k1k2"></canvas>
+          </div>
+          <div class="legend-row">
+            <span><span class="legend-dot" style="background:var(--tqbd-accent);"></span>Zero Inspection</span>
+            <span><span class="legend-dot" style="background:var(--tqbd-blue);"></span>100% Inspection</span>
+            <span><span class="legend-dot" style="background:var(--tqbd-terracotta);"></span>Acceptance Sampling (n, c)</span>
+            <span><span class="legend-dot" style="background:var(--tqbd-primary);"></span>k<sub>1</sub>/k<sub>2</sub> Break-Even</span>
+          </div>
+          <div class="insight-box" id="k-insight"></div>
+        </div>
+
+        <!-- Deal 10 Lots Interactive Classroom Simulator -->
+        <div class="card">
+          <h3 class="card-title">
+            <span>Interactive Classroom Simulator: Deal 10 Lots</span>
+            <span style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="btn-deal-10">&#9830; Deal 10 Lots</button>
+              <button class="btn btn-accent btn-sm" id="btn-deal-100">Run 100 Lots (Avg)</button>
+            </span>
+          </h3>
+          <p class="card-sub">Uses the <strong>exact same random lots</strong> across all three inspection plans — just like the playing-card game (&diams; = defective item, bordered items = sampled).</p>
+
+          <div class="table-scroll">
+            <table class="lots-table" id="lots-table">
+              <thead>
+                <tr>
+                  <th>Lot #</th>
+                  <th>Lot Items (&#9830; = Defect)</th>
+                  <th>Total Defects</th>
+                  <th>In Sample (n)</th>
+                  <th>Decision</th>
+                  <th>Zero Insp. Cost</th>
+                  <th>100% Insp. Cost</th>
+                  <th>Sampling Cost</th>
+                </tr>
+              </thead>
+              <tbody id="lots-tbody"></tbody>
+              <tfoot id="lots-tfoot"></tfoot>
+            </table>
+          </div>
+          <div id="lots-100-summary" style="display:none;margin-top:10px;" class="insight-box"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 3: CONFIDENCE INTERVALS & IMPROVEMENT SAMPLE SIZE                 -->
+  <!-- ===================================================================== -->
+  <section id="panel-3" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-3">
+    <!-- Top Section: Binomial Confidence Interval -->
+    <div class="card">
+      <h2 class="card-title">Part A: Binomial Confidence Interval (Observed Pass/Fail Data)</h2>
+      <p class="card-sub">Exact Clopper-Pearson confidence bounds (Beta distribution tails) — answers: "We found x defects in n units; what could the true defect rate actually be?"</p>
+
+      <div class="grid-2col">
+        <div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>Confidence Level</span>
+              <span class="control-val" id="ci-conf-val">95%</span>
+            </div>
+            <input type="range" id="ci-conf" min="80" max="99" step="1" value="95" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Units Inspected</span>
+              <span class="control-val" id="ci-units-val">50</span>
+            </div>
+            <input type="range" id="ci-units" min="5" max="1000" step="5" value="50" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Opportunities per Unit</span>
+              <span class="control-val" id="ci-opps-val">1</span>
+            </div>
+            <input type="range" id="ci-opps" min="1" max="20" step="1" value="1" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Defects Observed</span>
+              <span class="control-val" id="ci-defects-val">0</span>
+            </div>
+            <input type="range" id="ci-defects" min="0" max="50" step="1" value="0" />
+          </div>
+
+          <div class="preset-row">
+            <button class="btn btn-sm" data-ci-preset="zero30">0 / 30 ("Zero Defects!")</button>
+            <button class="btn btn-sm" data-ci-preset="zero100">0 / 100</button>
+            <button class="btn btn-sm" data-ci-preset="two50">2 / 50 (4%)</button>
+            <button class="btn btn-sm" data-ci-preset="ten200">10 / 200 (5%)</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="grid-3" style="margin-bottom:10px;">
+            <div class="kpi-card accent">
+              <div class="kpi-label">Lower Bound (Best Case)</div>
+              <div class="kpi-value" id="ci-low-pct">0.00%</div>
+              <div class="kpi-detail" id="ci-low-ppm">0 PPM</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Nominal (Observed)</div>
+              <div class="kpi-value" id="ci-nom-pct">0.00%</div>
+              <div class="kpi-detail" id="ci-nom-ppm">0 PPM (TOPs: 50)</div>
+            </div>
+            <div class="kpi-card terracotta">
+              <div class="kpi-label">Upper Bound (Worst Case)</div>
+              <div class="kpi-value" id="ci-high-pct">7.11%</div>
+              <div class="kpi-detail" id="ci-high-ppm">71,121 PPM</div>
+            </div>
+          </div>
+
+          <div class="chart-wrap short">
+            <canvas id="canvas-ci"></canvas>
+          </div>
+          <div class="insight-box warn" id="ci-insight"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Section: Sample Size to Prove Improvement & Factor Reduction -->
+    <div class="card">
+      <h2 class="card-title">Part B: Sample Size Required to Prove an Improvement (Current State &rarr; Desired State)</h2>
+      <p class="card-sub">How many units must you inspect before &amp; after a process change to statistically prove the reject rate actually dropped?</p>
+
+      <div class="grid-2col">
+        <div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>Current State Reject Rate (p<sub>1</sub>)</span>
+              <span class="control-val" id="ss-p1-val">5.0% (50,000 PPM)</span>
+            </div>
+            <input type="range" id="ss-p1" min="0.1" max="30" step="0.1" value="5.0" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Desired State Reject Rate (p<sub>2</sub>)</span>
+              <span class="control-val" id="ss-p2-val">2.5% (25,000 PPM)</span>
+            </div>
+            <input type="range" id="ss-p2" min="0.0" max="29.5" step="0.1" value="2.5" />
+          </div>
+
+          <div class="inline-selects">
+            <div>
+              <label for="ss-conf" style="font-size:11px;font-weight:700;color:var(--tqbd-label);display:block;margin-bottom:3px;">Confidence (1 - &alpha;)</label>
+              <select id="ss-conf">
+                <option value="0.90">90% (&alpha; = 0.10)</option>
+                <option value="0.95" selected>95% (&alpha; = 0.05)</option>
+                <option value="0.99">99% (&alpha; = 0.01)</option>
+              </select>
+            </div>
+            <div>
+              <label for="ss-power" style="font-size:11px;font-weight:700;color:var(--tqbd-label);display:block;margin-bottom:3px;">Statistical Power (1 - &beta;)</label>
+              <select id="ss-power">
+                <option value="0.80" selected>80% (Standard)</option>
+                <option value="0.90">90% (High)</option>
+                <option value="0.95">95% (Strict)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Opportunities per Unit</span>
+              <span class="control-val" id="ss-opps-val">1</span>
+            </div>
+            <input type="range" id="ss-opps" min="1" max="20" step="1" value="1" />
+          </div>
+
+          <div style="font-size:11px;font-weight:700;color:var(--tqbd-label);margin-bottom:4px;">Quick Improvement Scenarios</div>
+          <div class="preset-row" style="margin-bottom:12px;">
+            <button class="btn btn-sm" data-ss-preset="10to5">10% &rarr; 5% (2&times;)</button>
+            <button class="btn btn-sm" data-ss-preset="5to25">5% &rarr; 2.5% (2&times;)</button>
+            <button class="btn btn-sm" data-ss-preset="2to1">2% &rarr; 1% (2&times;)</button>
+            <button class="btn btn-sm" data-ss-preset="1to05">1% &rarr; 0.5% (2&times;)</button>
+            <button class="btn btn-sm" data-ss-preset="5to1">5% &rarr; 1% (5&times;)</button>
+          </div>
+
+          <hr class="section-divider" />
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Factor Reduction Curve Multiplier</span>
+              <span class="control-val" id="ss-factor-val">2&times; reduction (50% fewer)</span>
+            </div>
+            <input type="range" id="ss-factor" min="1.5" max="10" step="0.5" value="2" />
+          </div>
+        </div>
+
+        <div>
+          <div class="grid-3" style="margin-bottom:10px;">
+            <div class="kpi-card">
+              <div class="kpi-label">Required Sample (Per State)</div>
+              <div class="kpi-value" id="ss-n-units">906</div>
+              <div class="kpi-detail" id="ss-n-total">1,812 total units (Before + After)</div>
+            </div>
+            <div class="kpi-card accent">
+              <div class="kpi-label">Improvement Factor</div>
+              <div class="kpi-value" id="ss-imp-factor">2.0&times;</div>
+              <div class="kpi-detail" id="ss-imp-pct">50.0% defect reduction</div>
+            </div>
+            <div class="kpi-card blue">
+              <div class="kpi-label">Zero-Defect Check (vs p<sub>1</sub>)</div>
+              <div class="kpi-value" id="ss-zero-n">59</div>
+              <div class="kpi-detail">Consecutive good units to beat p<sub>1</sub></div>
+            </div>
+          </div>
+
+          <div class="chart-wrap">
+            <canvas id="canvas-factor"></canvas>
+          </div>
+          <div class="insight-box" id="ss-insight"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="sim-footer">
+    <strong>The Quality Breakdown</strong> — Binomial &amp; Acceptance Sampling Simulator · Interactive Quality Engineering Training Tool
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =========================================================================
+   * 1. EXACT STATISTICAL MATH ENGINE (Log-Gamma, Binomial, Incomplete Beta, Normal)
+   * ========================================================================= */
+  function logGamma(z) {
+    const g = 7;
+    const p = [
+      0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+      771.32342877765313, -176.61502916214059, 12.507343278686905,
+      -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7
+    ];
+    if (z < 0.5) {
+      return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+    }
+    z -= 1;
+    let x = p[0];
+    for (let i = 1; i < g + 2; i++) x += p[i] / (z + i);
+    const t = z + g + 0.5;
+    return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+  }
+
+  function binomPMF(k, n, p) {
+    if (k < 0 || k > n) return 0;
+    if (p <= 0) return k === 0 ? 1 : 0;
+    if (p >= 1) return k === n ? 1 : 0;
+    const logC = logGamma(n + 1) - logGamma(k + 1) - logGamma(n - k + 1);
+    return Math.exp(logC + k * Math.log(p) + (n - k) * Math.log(1 - p));
+  }
+
+  function binomCDF(c, n, p) {
+    if (c < 0) return 0;
+    if (c >= n) return 1;
+    if (p <= 0) return 1;
+    if (p >= 1) return 0;
+    let sum = 0;
+    for (let k = 0; k <= c; k++) {
+      sum += binomPMF(k, n, p);
+    }
+    return Math.min(1, Math.max(0, sum));
+  }
+
+  /* Regularized Incomplete Beta I_x(a, b) via Lentz continued fraction */
+  function betacf(a, b, x) {
+    const MAXIT = 200;
+    const EPS = 3e-12;
+    const FPMIN = 1e-30;
+    const qab = a + b, qap = a + 1, qam = a - 1;
+    let c = 1;
+    let d = 1 - qab * x / qap;
+    if (Math.abs(d) < FPMIN) d = FPMIN;
+    d = 1 / d;
+    let h = d;
+    for (let m = 1; m <= MAXIT; m++) {
+      const m2 = 2 * m;
+      let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d;
+      if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c;
+      if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d;
+      h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+      d = 1 + aa * d;
+      if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = 1 + aa / c;
+      if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1 / d;
+      const del = d * c;
+      h *= del;
+      if (Math.abs(del - 1) < EPS) break;
+    }
+    return h;
+  }
+
+  function regIncBeta(x, a, b) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    const bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    if (x < (a + 1) / (a + b + 2)) {
+      return bt * betacf(a, b, x) / a;
+    }
+    return 1 - bt * betacf(b, a, 1 - x) / b;
+  }
+
+  function betaInv(prob, a, b) {
+    if (prob <= 0) return 0;
+    if (prob >= 1) return 1;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 65; i++) {
+      const mid = 0.5 * (lo + hi);
+      if (regIncBeta(mid, a, b) < prob) lo = mid;
+      else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  /* Exact Clopper-Pearson Two-Sided Confidence Interval */
+  function clopperPearsonCI(x, n, conf) {
+    const alpha = 1 - conf;
+    const low = x === 0 ? 0 : betaInv(alpha / 2, x, n - x + 1);
+    const high = x === n ? 1 : betaInv(1 - alpha / 2, x + 1, n - x);
+    return { low, nom: x / n, high };
+  }
+
+  /* Standard Normal Inverse (Acklam approximation) */
+  function normInv(p) {
+    const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239e0];
+    const b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];
+    const c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838e0, -2.549732539343734e0, 4.374664141464968e0, 2.938163982698783e0];
+    const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996e0, 3.754408661907416e0];
+    const pLow = 0.02425, pHigh = 1 - pLow;
+    let q, r;
+    if (p < pLow) {
+      q = Math.sqrt(-2 * Math.log(p));
+      return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+             ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+    } else if (p <= pHigh) {
+      q = p - 0.5;
+      r = q * q;
+      return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q /
+             (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+    } else {
+      q = Math.sqrt(-2 * Math.log(1 - p));
+      return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+              ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+    }
+  }
+
+  /* Two-proportion sample size per group (one-sided test for reduction p1 -> p2) */
+  function sampleSizeTwoProp(p1, p2, conf, power) {
+    if (p1 <= p2 || p1 <= 0) return Infinity;
+    const zAlpha = normInv(conf); // one-sided improvement test
+    const zBeta = normInv(power);
+    const pBar = 0.5 * (p1 + p2);
+    const num = zAlpha * Math.sqrt(2 * pBar * (1 - pBar)) + zBeta * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2));
+    const den = p1 - p2;
+    return Math.ceil((num * num) / (den * den));
+  }
+
+  /* Find LTPD (p where Pa(p) = targetPa, e.g. 0.10) */
+  function findPForPa(n, c, targetPa) {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 45; i++) {
+      const mid = 0.5 * (lo + hi);
+      if (binomCDF(c, n, mid) > targetPa) lo = mid;
+      else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  /* =========================================================================
+   * 2. ANSI/ASQ Z1.4 (MIL-STD-105E) SINGLE SAMPLING TABLES
+   * ========================================================================= */
+  const Z14_LOT_RANGES = [
+    { label: "2–8", N: 8, I: "A", II: "A", III: "B" },
+    { label: "9–15", N: 15, I: "A", II: "B", III: "C" },
+    { label: "16–25", N: 25, I: "B", II: "C", III: "D" },
+    { label: "26–50", N: 50, I: "C", II: "D", III: "E" },
+    { label: "51–90", N: 90, I: "C", II: "E", III: "F" },
+    { label: "91–150", N: 150, I: "D", II: "F", III: "G" },
+    { label: "151–280", N: 250, I: "E", II: "G", III: "H" },
+    { label: "281–500", N: 500, I: "F", II: "H", III: "J" },
+    { label: "501–1,200", N: 1000, I: "G", II: "J", III: "K" },
+    { label: "1,201–3,200", N: 2000, I: "H", II: "K", III: "L" },
+    { label: "3,201–10,000", N: 5000, I: "J", II: "L", III: "M" },
+    { label: "10,001–35,000", N: 20000, I: "K", II: "M", III: "N" },
+    { label: "35,001–150,000", N: 50000, I: "L", II: "N", III: "P" },
+    { label: "150,001–500,000", N: 200000, I: "M", II: "P", III: "Q" },
+    { label: "500,001+", N: 1000000, I: "N", II: "Q", III: "R" }
+  ];
+
+  const Z14_CODES = ["A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N", "P", "Q", "R"];
+  const Z14_SIZES = { A: 2, B: 3, C: 5, D: 8, E: 13, F: 20, G: 32, H: 50, J: 80, K: 125, L: 200, M: 315, N: 500, P: 800, Q: 1250, R: 2000 };
+  const Z14_AQLS = ["0.10", "0.25", "0.40", "0.65", "1.0", "1.5", "2.5", "4.0", "6.5"];
+
+  /* Normal (Table II-A): number = Ac (Re = Ac+1), "D" = arrow down, "U" = arrow up */
+  const Z14_NORMAL = {
+    A: ["D", "D", "D", "D", "D", "D", "D", "D", 0],
+    B: ["D", "D", "D", "D", "D", "D", "D", 0, "U"],
+    C: ["D", "D", "D", "D", "D", "D", 0, "U", "D"],
+    D: ["D", "D", "D", "D", "D", 0, "U", "D", 1],
+    E: ["D", "D", "D", "D", 0, "U", "D", 1, 2],
+    F: ["D", "D", "D", 0, "U", "D", 1, 2, 3],
+    G: ["D", "D", 0, "U", "D", 1, 2, 3, 5],
+    H: ["D", 0, "U", "D", 1, 2, 3, 5, 7],
+    J: ["D", "U", "D", 1, 2, 3, 5, 7, 10],
+    K: [0, "D", 1, 2, 3, 5, 7, 10, 14],
+    L: ["U", 1, 2, 3, 5, 7, 10, 14, 21],
+    M: ["D", 2, 3, 5, 7, 10, 14, 21, "U"],
+    N: [1, 3, 5, 7, 10, 14, 21, "U", "U"],
+    P: [2, 5, 7, 10, 14, 21, "U", "U", "U"],
+    Q: [3, 7, 10, 14, 21, "U", "U", "U", "U"],
+    R: [5, 10, 14, 21, "U", "U", "U", "U", "U"]
+  };
+
+  /* Tightened (Table II-B): MIL-STD-105E tightened Ac values */
+  const Z14_TIGHTENED = {
+    A: ["D", "D", "D", "D", "D", "D", "D", "D", "D"],
+    B: ["D", "D", "D", "D", "D", "D", "D", "D", 0],
+    C: ["D", "D", "D", "D", "D", "D", "D", 0, "U"],
+    D: ["D", "D", "D", "D", "D", "D", 0, "U", "D"],
+    E: ["D", "D", "D", "D", "D", 0, "U", "D", 1],
+    F: ["D", "D", "D", "D", 0, "U", "D", 1, 2],
+    G: ["D", "D", "D", 0, "U", "D", 1, 2, 3],
+    H: ["D", "D", 0, "U", "D", 1, 2, 3, 5],
+    J: ["D", 0, "U", "D", 1, 2, 3, 5, 8],
+    K: ["D", "U", "D", 1, 2, 3, 5, 8, 12],
+    L: [0, "D", 1, 2, 3, 5, 8, 12, 18],
+    M: ["U", 1, 2, 3, 5, 8, 12, 18, "U"],
+    N: ["D", 2, 3, 5, 8, 12, 18, "U", "U"],
+    P: [1, 3, 5, 8, 12, 18, "U", "U", "U"],
+    Q: [2, 5, 8, 12, 18, "U", "U", "U", "U"],
+    R: [3, 8, 12, 18, "U", "U", "U", "U", "U"]
+  };
+
+  function resolveZ14(code, aqlStr, severity) {
+    const tbl = severity === "tightened" ? Z14_TIGHTENED : Z14_NORMAL;
+    const colIdx = Z14_AQLS.indexOf(aqlStr);
+    let rowIdx = Z14_CODES.indexOf(code);
+    let val = tbl[Z14_CODES[rowIdx]][colIdx];
+    const startRow = rowIdx;
+    let steps = 0;
+    while ((val === "D" || val === "U") && steps < 20) {
+      rowIdx += val === "D" ? 1 : -1;
+      if (rowIdx < 0) { rowIdx = 0; break; }
+      if (rowIdx >= Z14_CODES.length) { rowIdx = Z14_CODES.length - 1; break; }
+      val = tbl[Z14_CODES[rowIdx]][colIdx];
+      steps++;
+    }
+    const resolvedCode = Z14_CODES[rowIdx];
+    const ac = typeof val === "number" ? val : 0;
+    return {
+      requestedCode: code,
+      resolvedCode,
+      moved: rowIdx !== startRow,
+      n: Z14_SIZES[resolvedCode],
+      c: ac,
+      colIdx,
+      rowIdx,
+      startRow
+    };
+  }
+
+  /* =========================================================================
+   * 3. CANVAS HELPER (Crisp HiDPI Drawing)
+   * ========================================================================= */
+  function setupCanvas(canvas) {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(240, Math.floor(rect.width));
+    const h = Math.max(160, Math.floor(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx, w, h };
+  }
+
+  /* =========================================================================
+   * 4. TAB SWITCHING
+   * ========================================================================= */
+  const tabBtns = document.querySelectorAll(".tab-btn");
+  const tabPanels = document.querySelectorAll(".tab-panel");
+
+  function switchTab(panelId) {
+    tabBtns.forEach(b => b.setAttribute("aria-selected", b.dataset.tab === panelId ? "true" : "false"));
+    tabPanels.forEach(p => p.classList.toggle("active", p.id === panelId));
+    requestAnimationFrame(() => {
+      if (panelId === "panel-1") renderTab1();
+      if (panelId === "panel-2") renderTab2();
+      if (panelId === "panel-3") renderTab3();
+    });
+  }
+
+  tabBtns.forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+  /* =========================================================================
+   * 5. TAB 1: BINOMIAL & ANSI Z1.4 EXPLORER
+   * ========================================================================= */
+  const t1 = {
+    lotIdx: 7,
+    level: "II",
+    severity: "normal",
+    aql: "1.0",
+    N: 500,
+    n: 50,
+    c: 1,
+    p: 0.03,
+    manualOverride: false,
+    resolved: null
+  };
+
+  const elLotRange = document.getElementById("z14-lot-range");
+  const elLevel = document.getElementById("z14-level");
+  const elSeverity = document.getElementById("z14-severity");
+  const elAql = document.getElementById("z14-aql");
+  const elT1N = document.getElementById("t1-n");
+  const elT1C = document.getElementById("t1-c");
+  const elT1P = document.getElementById("t1-p");
+
+  function syncFromZ14() {
+    t1.manualOverride = false;
+    t1.lotIdx = parseInt(elLotRange.value, 10);
+    t1.level = elLevel.value;
+    t1.severity = elSeverity.value;
+    t1.aql = elAql.value;
+    const range = Z14_LOT_RANGES[t1.lotIdx];
+    t1.N = range.N;
+    const code = range[t1.level];
+    const res = resolveZ14(code, t1.aql, t1.severity);
+    t1.resolved = res;
+    t1.n = Math.min(res.n, t1.N);
+    t1.c = res.c;
+    elT1N.max = Math.max(500, t1.n);
+    elT1N.value = t1.n;
+    elT1C.max = Math.max(25, t1.c + 5);
+    elT1C.value = t1.c;
+    renderTab1();
+  }
+
+  [elLotRange, elLevel, elSeverity, elAql].forEach(el => el.addEventListener("change", syncFromZ14));
+
+  elT1N.addEventListener("input", () => {
+    t1.manualOverride = true;
+    t1.n = parseInt(elT1N.value, 10);
+    if (t1.c >= t1.n) { t1.c = Math.max(0, t1.n - 1); elT1C.value = t1.c; }
+    renderTab1();
+  });
+
+  elT1C.addEventListener("input", () => {
+    t1.manualOverride = true;
+    t1.c = Math.min(parseInt(elT1C.value, 10), t1.n - 1);
+    elT1C.value = t1.c;
+    renderTab1();
+  });
+
+  elT1P.addEventListener("input", () => {
+    t1.p = parseFloat(elT1P.value) / 100;
+    renderTab1();
+  });
+
+  document.querySelectorAll("[data-z14-preset]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.z14Preset;
+      if (id === "aql1") {
+        elLotRange.value = "7"; elLevel.value = "II"; elSeverity.value = "normal"; elAql.value = "1.0";
+        syncFromZ14();
+      } else if (id === "aql25") {
+        elLotRange.value = "7"; elLevel.value = "II"; elSeverity.value = "normal"; elAql.value = "2.5";
+        syncFromZ14();
+      } else if (id === "aql065") {
+        elLotRange.value = "8"; elLevel.value = "II"; elSeverity.value = "normal"; elAql.value = "0.65";
+        syncFromZ14();
+      } else if (id === "c0_1") {
+        t1.manualOverride = true; t1.N = 500; t1.n = 13; t1.c = 0; t1.aql = "1.0"; elAql.value = "1.0";
+        elT1N.value = 13; elT1C.value = 0; renderTab1();
+      } else if (id === "c0_25") {
+        t1.manualOverride = true; t1.N = 500; t1.n = 8; t1.c = 0; t1.aql = "2.5"; elAql.value = "2.5";
+        elT1N.value = 8; elT1C.value = 0; renderTab1();
+      } else if (id === "card") {
+        t1.manualOverride = true; t1.N = 10; t1.n = 3; t1.c = 0; t1.p = 0.25;
+        elT1N.value = 3; elT1C.value = 0; elT1P.value = 25; renderTab1();
+      }
+    });
+  });
+
+  document.getElementById("btn-send-to-k1k2").addEventListener("click", () => {
+    const Nclamped = Math.min(1000, Math.max(5, Math.round(t1.N / 5) * 5));
+    const nClamped = Math.min(Nclamped, Math.min(200, t1.n));
+    const cClamped = Math.min(20, Math.min(nClamped - 1, t1.c));
+    kState.N = Nclamped;
+    kState.n = nClamped;
+    kState.c = Math.max(0, cClamped);
+    kState.p = Math.min(0.5, Math.max(0.005, t1.p));
+    syncKSlidersFromState();
+    dealLots(10);
+    switchTab("panel-2");
+  });
+
+  function renderZ14Table() {
+    const tblEl = document.getElementById("z14-table");
+    const data = t1.severity === "tightened" ? Z14_TIGHTENED : Z14_NORMAL;
+    document.getElementById("z14-table-mode-label").textContent =
+      t1.severity === "tightened" ? "Tightened — Table II-B" : "Normal — Table II-A";
+
+    const activeCol = Z14_AQLS.indexOf(t1.aql);
+    const reqRow = t1.resolved ? t1.resolved.startRow : -1;
+    const resRow = t1.resolved ? t1.resolved.rowIdx : -1;
+
+    let html = "<thead><tr><th>Code</th><th>n</th>";
+    Z14_AQLS.forEach((aql, ci) => {
+      html += `<th class="${!t1.manualOverride && ci === activeCol ? 'active-col' : ''}">AQL ${aql}%</th>`;
+    });
+    html += "</tr></thead><tbody>";
+
+    Z14_CODES.forEach((code, ri) => {
+      const isReqRow = !t1.manualOverride && ri === reqRow;
+      html += `<tr class="${isReqRow ? 'active-row' : ''}">`;
+      html += `<td><strong>${code}</strong></td><td>${Z14_SIZES[code]}</td>`;
+      Z14_AQLS.forEach((aql, ci) => {
+        const v = data[code][ci];
+        let cls = "clickable";
+        if (!t1.manualOverride && ci === activeCol) cls += " active-col";
+        if (!t1.manualOverride && ri === reqRow && ci === activeCol) cls += " active-cell";
+        else if (!t1.manualOverride && t1.resolved && t1.resolved.moved && ri === resRow && ci === activeCol) cls += " resolved-cell";
+        if (v === "D" || v === "U") cls += " arrow-cell";
+        const label = v === "D" ? "&darr;" : v === "U" ? "&uarr;" : `${v} / ${v + 1}`;
+        html += `<td class="${cls}" data-code="${code}" data-aql="${aql}">${label}</td>`;
+      });
+      html += "</tr>";
+    });
+    html += "</tbody>";
+    tblEl.innerHTML = html;
+
+    tblEl.querySelectorAll("td.clickable").forEach(td => {
+      td.addEventListener("click", () => {
+        const code = td.dataset.code;
+        const aql = td.dataset.aql;
+        elAql.value = aql;
+        t1.aql = aql;
+        t1.manualOverride = false;
+        const res = resolveZ14(code, aql, t1.severity);
+        t1.resolved = res;
+        t1.n = res.n;
+        t1.c = res.c;
+        t1.N = Math.max(t1.N, res.n * 2);
+        elT1N.max = Math.max(500, t1.n);
+        elT1N.value = t1.n;
+        elT1C.max = Math.max(25, t1.c + 5);
+        elT1C.value = t1.c;
+        renderTab1();
+      });
+    });
+  }
+
+  function drawPMFChart() {
+    const canvas = document.getElementById("canvas-pmf");
+    const { ctx, w, h } = setupCanvas(canvas);
+    const pad = { top: 20, right: 18, bottom: 38, left: 46 };
+    const pw = w - pad.left - pad.right;
+    const ph = h - pad.top - pad.bottom;
+
+    const mean = t1.n * t1.p;
+    const sd = Math.sqrt(t1.n * t1.p * (1 - t1.p));
+    const maxK = Math.min(t1.n, Math.max(t1.c + 5, Math.ceil(mean + 4 * sd) + 2, 8));
+    const minK = Math.max(0, Math.min(t1.c, Math.floor(mean - 4 * sd)));
+    const ks = [];
+    let maxProb = 0.05;
+    for (let k = minK; k <= maxK; k++) {
+      const prob = binomPMF(k, t1.n, t1.p);
+      ks.push({ k, prob });
+      if (prob > maxProb) maxProb = prob;
+    }
+    const yMax = Math.min(1, maxProb * 1.18);
+
+    // Grid
+    ctx.strokeStyle = "#e0d6c5";
+    ctx.lineWidth = 1;
+    ctx.font = "600 10px Montserrat, Arial";
+    ctx.fillStyle = "#7a6a52";
+    ctx.textAlign = "right";
+    for (let i = 0; i <= 4; i++) {
+      const frac = i / 4;
+      const y = pad.top + ph * (1 - frac);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(pad.left + pw, y);
+      ctx.stroke();
+      ctx.fillText((yMax * frac * 100).toFixed(0) + "%", pad.left - 6, y + 3);
+    }
+
+    // Bars
+    const barSlot = pw / ks.length;
+    const barW = Math.max(4, Math.min(34, barSlot * 0.74));
+    const labelStep = Math.max(1, Math.ceil(ks.length / 14));
+
+    ks.forEach((pt, idx) => {
+      const cx = pad.left + (idx + 0.5) * barSlot;
+      const bh = (pt.prob / yMax) * ph;
+      const y = pad.top + ph - bh;
+      const accepted = pt.k <= t1.c;
+      ctx.fillStyle = accepted ? "#5c7a5c" : "#D84426";
+      ctx.fillRect(cx - barW / 2, y, barW, bh);
+
+      if (idx % labelStep === 0 || pt.k === t1.c) {
+        ctx.fillStyle = "#2c2416";
+        ctx.textAlign = "center";
+        ctx.fillText(String(pt.k), cx, pad.top + ph + 14);
+      }
+    });
+
+    // Cutoff vertical dashed line between c and c+1
+    if (t1.c >= minK && t1.c < maxK) {
+      const idx = t1.c - minK;
+      const cutX = pad.left + (idx + 1) * barSlot;
+      ctx.save();
+      ctx.strokeStyle = "#2c2416";
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cutX, pad.top);
+      ctx.lineTo(cutX, pad.top + ph);
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = "#2c2416";
+      ctx.font = "700 10px Montserrat, Arial";
+      ctx.textAlign = "center";
+      ctx.fillText(`c=${t1.c}`, cutX, pad.top - 5);
+    }
+
+    // Axis title
+    ctx.fillStyle = "#7a6a52";
+    ctx.font = "700 10.5px Montserrat, Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("Defects Found in Sample (k)", pad.left + pw / 2, h - 6);
+  }
+
+  function drawOCChart() {
+    const canvas = document.getElementById("canvas-oc");
+    const { ctx, w, h } = setupCanvas(canvas);
+    const pad = { top: 20, right: 18, bottom: 38, left: 46 };
+    const pw = w - pad.left - pad.right;
+    const ph = h - pad.top - pad.bottom;
+
+    const ltpd = findPForPa(t1.n, t1.c, 0.10);
+    const aqlDec = parseFloat(t1.aql) / 100;
+    const pMax = Math.min(1, Math.max(0.10, ltpd * 1.45, t1.p * 1.25, aqlDec * 4));
+
+    const xOf = p => pad.left + (p / pMax) * pw;
+    const yOf = pa => pad.top + (1 - pa) * ph;
+
+    // Grid
+    ctx.strokeStyle = "#e0d6c5";
+    ctx.lineWidth = 1;
+    ctx.font = "600 10px Montserrat, Arial";
+    ctx.fillStyle = "#7a6a52";
+    ctx.textAlign = "right";
+    for (let i = 0; i <= 5; i++) {
+      const pa = i / 5;
+      const y = yOf(pa);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(pad.left + pw, y);
+      ctx.stroke();
+      ctx.fillText((pa * 100).toFixed(0) + "%", pad.left - 6, y + 3);
+    }
+
+    ctx.textAlign = "center";
+    for (let i = 0; i <= 5; i++) {
+      const pv = (pMax * i) / 5;
+      const x = xOf(pv);
+      ctx.fillText((pv * 100).toFixed(1) + "%", x, pad.top + ph + 14);
+    }
+
+    // OC Curve
+    ctx.strokeStyle = "#8b5e2a";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    const steps = 120;
+    for (let i = 0; i <= steps; i++) {
+      const pv = (pMax * i) / steps;
+      const pa = binomCDF(t1.c, t1.n, pv);
+      const x = xOf(pv), y = yOf(pa);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Helper for vertical marker
+    function drawMarker(pVal, color, label) {
+      if (pVal > pMax) return;
+      const pa = binomCDF(t1.c, t1.n, pVal);
+      const x = xOf(pVal), y = yOf(pa);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x, pad.top + ph);
+      ctx.lineTo(x, y);
+      ctx.lineTo(pad.left, y);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = "700 10px Montserrat, Arial";
+      ctx.textAlign = x > pad.left + pw * 0.72 ? "right" : "left";
+      const dx = x > pad.left + pw * 0.72 ? -7 : 7;
+      ctx.fillText(label, x + dx, Math.max(pad.top + 11, y - 6));
+    }
+
+    drawMarker(aqlDec, "#5c7a5c", `AQL ${(aqlDec * 100).toFixed(2)}%`);
+    drawMarker(ltpd, "#3b6998", `LTPD ${(ltpd * 100).toFixed(1)}%`);
+    drawMarker(t1.p, "#D84426", `p=${(t1.p * 100).toFixed(1)}% (${(binomCDF(t1.c, t1.n, t1.p) * 100).toFixed(0)}%)`);
+
+    ctx.fillStyle = "#7a6a52";
+    ctx.font = "700 10.5px Montserrat, Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("True Lot Defect Rate (p)", pad.left + pw / 2, h - 6);
+  }
+
+  function renderTab1() {
+    document.getElementById("t1-n-val").textContent = String(t1.n);
+    document.getElementById("t1-c-val").textContent = `${t1.c} (Re = ${t1.c + 1})`;
+    document.getElementById("t1-p-val").textContent = `${(t1.p * 100).toFixed(1)}%`;
+
+    const pa = binomCDF(t1.c, t1.n, t1.p);
+    const aqlDec = parseFloat(t1.aql) / 100;
+    const alpha = 1 - binomCDF(t1.c, t1.n, aqlDec);
+    const ltpd = findPForPa(t1.n, t1.c, 0.10);
+
+    // AOQL scan
+    let aoql = 0;
+    for (let i = 1; i <= 200; i++) {
+      const pv = (Math.min(1, ltpd * 1.5) * i) / 200;
+      const aoq = binomCDF(t1.c, t1.n, pv) * pv * Math.max(0, t1.N - t1.n) / t1.N;
+      if (aoq > aoql) aoql = aoq;
+    }
+    const ati = t1.n + (1 - pa) * Math.max(0, t1.N - t1.n);
+
+    document.getElementById("t1-kpi-plan").textContent = `n=${t1.n}, c=${t1.c}`;
+    const codeText = t1.manualOverride
+      ? `Manual Plan · Lot N=${t1.N.toLocaleString()}`
+      : `Code ${t1.resolved.requestedCode}${t1.resolved.moved ? "→" + t1.resolved.resolvedCode : ""} · Lot N=${t1.N.toLocaleString()}`;
+    document.getElementById("t1-kpi-code").textContent = codeText;
+    document.getElementById("t1-kpi-pa").textContent = `${(pa * 100).toFixed(1)}%`;
+    document.getElementById("t1-kpi-pa-sub").textContent = `At p = ${(t1.p * 100).toFixed(1)}% true defects`;
+    document.getElementById("t1-kpi-ltpd").textContent = `LTPD ${(ltpd * 100).toFixed(1)}%`;
+    document.getElementById("t1-kpi-alpha").textContent = `α at AQL ${t1.aql}% = ${(alpha * 100).toFixed(1)}%`;
+    document.getElementById("t1-kpi-aoql").textContent = `${(aoql * 100).toFixed(2)}%`;
+    document.getElementById("t1-kpi-ati").textContent = `ATI at p = ${Math.round(ati).toLocaleString()} units`;
+
+    const insightEl = document.getElementById("t1-insight");
+    insightEl.innerHTML =
+      `<strong>Reality Check:</strong> With plan <strong>(n=${t1.n}, c=${t1.c})</strong>, if a lot actually has <strong>${(t1.p * 100).toFixed(1)}%</strong> defective units, ` +
+      `this sampling plan will still <strong>ACCEPT it ${(pa * 100).toFixed(1)}% of the time</strong> (and reject it ${((1 - pa) * 100).toFixed(1)}% of the time). ` +
+      `To have 90% confidence of rejecting a bad lot (LTPD), the lot defect rate must be at least <strong>${(ltpd * 100).toFixed(1)}%</strong>.`;
+
+    renderZ14Table();
+    drawPMFChart();
+    drawOCChart();
+  }
+
+  /* =========================================================================
+   * 6. TAB 2: DEMING'S k1/k2 GAME & 10-LOT SIMULATOR
+   * ========================================================================= */
+  const kState = {
+    N: 10,
+    n: 3,
+    c: 0,
+    p: 0.25,
+    k1: 5.0,
+    k2: 15.0,
+    twist: false,
+    pGood: 0.005,
+    pBad: 0.35,
+    qBad: 0.20,
+    lots: []
+  };
+
+  const elKN = document.getElementById("k-N");
+  const elKn = document.getElementById("k-n");
+  const elKc = document.getElementById("k-c");
+  const elKp = document.getElementById("k-p");
+  const elKk1 = document.getElementById("k-k1");
+  const elKk2 = document.getElementById("k-k2");
+  const elTwist = document.getElementById("k-twist-toggle");
+  const elPGood = document.getElementById("k-pgood");
+  const elPBad = document.getElementById("k-pbad");
+  const elQBad = document.getElementById("k-qbad");
+
+  function syncKSlidersFromState() {
+    elKN.value = kState.N;
+    elKn.max = Math.min(200, kState.N);
+    elKn.value = Math.min(kState.n, kState.N);
+    elKc.max = Math.min(20, Math.max(0, kState.n - 1));
+    elKc.value = Math.min(kState.c, parseInt(elKc.max, 10));
+    elKp.value = (kState.p * 100).toFixed(1);
+    elKk1.value = kState.k1;
+    elKk2.value = kState.k2;
+    elTwist.checked = kState.twist;
+    elPGood.value = (kState.pGood * 100).toFixed(1);
+    elPBad.value = Math.round(kState.pBad * 100);
+    elQBad.value = Math.round(kState.qBad * 100);
+    document.getElementById("twist-controls").style.display = kState.twist ? "block" : "none";
+    document.getElementById("twist-box").classList.toggle("active", kState.twist);
+    document.getElementById("k-p-group").style.display = kState.twist ? "none" : "block";
+  }
+
+  function expectedCostsAtP(N, n, c, p, k1, k2) {
+    const nEff = Math.min(n, N);
+    const pa = binomCDF(c, nEff, p);
+    const zero = N * p * k2;
+    const hundred = N * k1;
+    const ati = nEff + (1 - pa) * (N - nEff);
+    const escaped = pa * (N - nEff) * p;
+    const samp = ati * k1 + escaped * k2;
+    return { zero, hundred, samp, pa, ati, escaped };
+  }
+
+  function currentExpectedCosts() {
+    if (!kState.twist) {
+      return expectedCostsAtP(kState.N, kState.n, kState.c, kState.p, kState.k1, kState.k2);
+    }
+    const g = expectedCostsAtP(kState.N, kState.n, kState.c, kState.pGood, kState.k1, kState.k2);
+    const b = expectedCostsAtP(kState.N, kState.n, kState.c, kState.pBad, kState.k1, kState.k2);
+    const wG = 1 - kState.qBad, wB = kState.qBad;
+    return {
+      zero: wG * g.zero + wB * b.zero,
+      hundred: wG * g.hundred + wB * b.hundred,
+      samp: wG * g.samp + wB * b.samp,
+      paGood: g.pa,
+      paBad: b.pa
+    };
+  }
+
+  function drawK1K2Chart() {
+    const canvas = document.getElementById("canvas-k1k2");
+    const { ctx, w, h } = setupCanvas(canvas);
+    const pad = { top: 22, right: 20, bottom: 38, left: 58 };
+    const pw = w - pad.left - pad.right;
+    const ph = h - pad.top - pad.bottom;
+
+    if (!kState.twist) {
+      document.getElementById("k-chart-title").textContent = "Expected Lot Cost vs. Process Defect Rate (p)";
+      const ratio = kState.k1 / kState.k2;
+      const pMax = Math.min(0.8, Math.max(0.35, ratio * 1.8, kState.p * 1.4));
+      const maxCost = Math.max(kState.N * kState.k1, kState.N * pMax * kState.k2) * 1.12;
+
+      const xOf = p => pad.left + (p / pMax) * pw;
+      const yOf = cost => pad.top + (1 - cost / maxCost) * ph;
+
+      // Grid
+      ctx.strokeStyle = "#e0d6c5";
+      ctx.lineWidth = 1;
+      ctx.font = "600 10px Montserrat, Arial";
+      ctx.fillStyle = "#7a6a52";
+      ctx.textAlign = "right";
+      for (let i = 0; i <= 4; i++) {
+        const cv = (maxCost * i) / 4;
+        const y = yOf(cv);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + pw, y);
+        ctx.stroke();
+        ctx.fillText("$" + (cv >= 1000 ? (cv / 1000).toFixed(1) + "k" : cv.toFixed(0)), pad.left - 6, y + 3);
+      }
+
+      ctx.textAlign = "center";
+      for (let i = 0; i <= 5; i++) {
+        const pv = (pMax * i) / 5;
+        ctx.fillText((pv * 100).toFixed(0) + "%", xOf(pv), pad.top + ph + 14);
+      }
+
+      // Zero Inspection line
+      ctx.strokeStyle = "#5c7a5c";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(xOf(0), yOf(0));
+      ctx.lineTo(xOf(pMax), yOf(kState.N * pMax * kState.k2));
+      ctx.stroke();
+
+      // 100% Inspection line
+      ctx.strokeStyle = "#3b6998";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(xOf(0), yOf(kState.N * kState.k1));
+      ctx.lineTo(xOf(pMax), yOf(kState.N * kState.k1));
+      ctx.stroke();
+
+      // Sampling curve
+      ctx.strokeStyle = "#D84426";
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const pv = (pMax * i) / 100;
+        const c = expectedCostsAtP(kState.N, kState.n, kState.c, pv, kState.k1, kState.k2).samp;
+        const x = xOf(pv), y = yOf(c);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Break-even k1/k2 vertical line
+      if (ratio <= pMax) {
+        const bx = xOf(ratio);
+        ctx.save();
+        ctx.strokeStyle = "#8b5e2a";
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(bx, pad.top);
+        ctx.lineTo(bx, pad.top + ph);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = "#8b5e2a";
+        ctx.font = "800 10px Montserrat, Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(`k1/k2 = ${(ratio * 100).toFixed(1)}%`, bx, pad.top - 6);
+      }
+
+      // Current p marker
+      if (kState.p <= pMax) {
+        const cx = xOf(kState.p);
+        const cur = expectedCostsAtP(kState.N, kState.n, kState.c, kState.p, kState.k1, kState.k2);
+        ctx.save();
+        ctx.strokeStyle = "#2c2416";
+        ctx.setLineDash([2, 3]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, pad.top);
+        ctx.lineTo(cx, pad.top + ph);
+        ctx.stroke();
+        ctx.restore();
+
+        [
+          { y: yOf(cur.zero), col: "#5c7a5c" },
+          { y: yOf(cur.hundred), col: "#3b6998" },
+          { y: yOf(cur.samp), col: "#D84426" }
+        ].forEach(pt => {
+          ctx.fillStyle = pt.col;
+          ctx.beginPath();
+          ctx.arc(cx, pt.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      ctx.fillStyle = "#7a6a52";
+      ctx.font = "700 10.5px Montserrat, Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("Process Defect Rate (p)", pad.left + pw / 2, h - 6);
+    } else {
+      // Unstable Supplier Plot Twist: Cost vs % Rogue Bad Lots
+      document.getElementById("k-chart-title").textContent = "Plot Twist: Expected Lot Cost vs. % Rogue Bad Lots";
+      const qMax = 0.60;
+      const g = expectedCostsAtP(kState.N, kState.n, kState.c, kState.pGood, kState.k1, kState.k2);
+      const b = expectedCostsAtP(kState.N, kState.n, kState.c, kState.pBad, kState.k1, kState.k2);
+      const maxCost = Math.max(
+        g.hundred,
+        (1 - qMax) * g.zero + qMax * b.zero,
+        (1 - qMax) * g.samp + qMax * b.samp
+      ) * 1.15;
+
+      const xOf = q => pad.left + (q / qMax) * pw;
+      const yOf = cost => pad.top + (1 - cost / maxCost) * ph;
+
+      ctx.strokeStyle = "#e0d6c5";
+      ctx.lineWidth = 1;
+      ctx.font = "600 10px Montserrat, Arial";
+      ctx.fillStyle = "#7a6a52";
+      ctx.textAlign = "right";
+      for (let i = 0; i <= 4; i++) {
+        const cv = (maxCost * i) / 4;
+        const y = yOf(cv);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + pw, y);
+        ctx.stroke();
+        ctx.fillText("$" + (cv >= 1000 ? (cv / 1000).toFixed(1) + "k" : cv.toFixed(0)), pad.left - 6, y + 3);
+      }
+
+      ctx.textAlign = "center";
+      for (let i = 0; i <= 6; i++) {
+        const qv = (qMax * i) / 6;
+        ctx.fillText((qv * 100).toFixed(0) + "%", xOf(qv), pad.top + ph + 14);
+      }
+
+      // Lines
+      function drawLine(y0, y1, color, width) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(xOf(0), yOf(y0));
+        ctx.lineTo(xOf(qMax), yOf(y1));
+        ctx.stroke();
+      }
+      drawLine(g.zero, (1 - qMax) * g.zero + qMax * b.zero, "#5c7a5c", 2.4);
+      drawLine(g.hundred, b.hundred, "#3b6998", 2.4);
+      drawLine(g.samp, (1 - qMax) * g.samp + qMax * b.samp, "#D84426", 3.0);
+
+      // Current qBad marker
+      const cx = xOf(kState.qBad);
+      const cur = currentExpectedCosts();
+      ctx.save();
+      ctx.strokeStyle = "#2c2416";
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(cx, pad.top);
+      ctx.lineTo(cx, pad.top + ph);
+      ctx.stroke();
+      ctx.restore();
+
+      [
+        { y: yOf(cur.zero), col: "#5c7a5c" },
+        { y: yOf(cur.hundred), col: "#3b6998" },
+        { y: yOf(cur.samp), col: "#D84426" }
+      ].forEach(pt => {
+        ctx.fillStyle = pt.col;
+        ctx.beginPath();
+        ctx.arc(cx, pt.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.fillStyle = "#7a6a52";
+      ctx.font = "700 10.5px Montserrat, Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("Percentage of Supplier Lots That Are Rogue Bad Lots", pad.left + pw / 2, h - 6);
+    }
+  }
+
+  function simulateOneLot() {
+    const isRogue = kState.twist && Math.random() < kState.qBad;
+    const lotP = kState.twist ? (isRogue ? kState.pBad : kState.pGood) : kState.p;
+    const items = [];
+    let totalDefects = 0;
+    let sampleDefects = 0;
+    const nEff = Math.min(kState.n, kState.N);
+
+    for (let i = 0; i < kState.N; i++) {
+      const def = Math.random() < lotP;
+      if (def) {
+        totalDefects++;
+        if (i < nEff) sampleDefects++;
+      }
+      if (kState.N <= 30) items.push(def);
+    }
+
+    const accepted = sampleDefects <= kState.c;
+    const costZero = totalDefects * kState.k2;
+    const cost100 = kState.N * kState.k1;
+    const costSamp = accepted
+      ? nEff * kState.k1 + (totalDefects - sampleDefects) * kState.k2
+      : kState.N * kState.k1;
+
+    return { isRogue, lotP, items, totalDefects, sampleDefects, accepted, costZero, cost100, costSamp };
+  }
+
+  function dealLots(count) {
+    const lots = [];
+    for (let i = 0; i < count; i++) lots.push(simulateOneLot());
+    if (count === 10) {
+      kState.lots = lots;
+      document.getElementById("lots-100-summary").style.display = "none";
+      renderLotsTable();
+    } else {
+      kState.lots = lots.slice(0, 10);
+      renderLotsTable();
+      const avgZ = lots.reduce((s, l) => s + l.costZero, 0) / count;
+      const avg1 = lots.reduce((s, l) => s + l.cost100, 0) / count;
+      const avgS = lots.reduce((s, l) => s + l.costSamp, 0) / count;
+      const accRate = (lots.filter(l => l.accepted).length / count) * 100;
+      const minAvg = Math.min(avgZ, avg1, avgS);
+      const winName = avgZ === minAvg ? "Zero Inspection" : avg1 === minAvg ? "100% Inspection" : "Acceptance Sampling";
+      const sumEl = document.getElementById("lots-100-summary");
+      sumEl.style.display = "block";
+      sumEl.innerHTML =
+        `<strong>100-Lot Simulation Results:</strong> Avg Zero Insp = <strong>$${avgZ.toFixed(2)}</strong> · ` +
+        `Avg 100% Insp = <strong>$${avg1.toFixed(2)}</strong> · Avg Sampling = <strong>$${avgS.toFixed(2)}</strong> ` +
+        `(Lots Accepted: ${accRate.toFixed(0)}%). Lowest cost over 100 lots: <strong>${winName}</strong>.`;
+    }
+  }
+
+  function renderLotsTable() {
+    const tbody = document.getElementById("lots-tbody");
+    const tfoot = document.getElementById("lots-tfoot");
+    if (!kState.lots.length) return;
+    const nEff = Math.min(kState.n, kState.N);
+
+    let sumZ = 0, sum1 = 0, sumS = 0;
+    let html = "";
+    kState.lots.forEach((lot, idx) => {
+      sumZ += lot.costZero;
+      sum1 += lot.cost100;
+      sumS += lot.costSamp;
+
+      let visual = "";
+      if (kState.N <= 30) {
+        visual = `<div class="lot-pips">` + lot.items.map((def, i) => {
+          const cls = `pip${def ? " defect" : ""}${i < nEff ? " sampled" : ""}`;
+          return `<span class="${cls}" title="${i < nEff ? 'Sampled' : 'Uninspected'}: ${def ? 'Defect' : 'OK'}">${def ? "&#9830;" : "&bull;"}</span>`;
+        }).join("") + `</div>`;
+      } else {
+        visual = `<span style="color:var(--tqbd-label);font-size:11px;">N=${kState.N} (${(lot.totalDefects / kState.N * 100).toFixed(1)}% def)</span>`;
+      }
+      if (lot.isRogue) visual += `<span class="badge-rogue">ROGUE</span>`;
+
+      html += `<tr>
+        <td><strong>${idx + 1}</strong></td>
+        <td>${visual}</td>
+        <td>${lot.totalDefects}</td>
+        <td>${lot.sampleDefects} / ${nEff}</td>
+        <td>${lot.accepted ? '<span class="badge-accept">Accept</span>' : '<span class="badge-reject">Reject &rarr; 100%</span>'}</td>
+        <td>$${lot.costZero.toFixed(2)}</td>
+        <td>$${lot.cost100.toFixed(2)}</td>
+        <td>$${lot.costSamp.toFixed(2)}</td>
+      </tr>`;
+    });
+
+    const avgZ = sumZ / kState.lots.length;
+    const avg1 = sum1 / kState.lots.length;
+    const avgS = sumS / kState.lots.length;
+    const minAvg = Math.min(avgZ, avg1, avgS);
+
+    tbody.innerHTML = html;
+    tfoot.innerHTML = `<tr>
+      <td colspan="5" style="text-align:right;">10-Lot Average Cost per Lot:</td>
+      <td style="${avgZ === minAvg ? 'color:#2f5e2f;background:#dfeedf;' : ''}">$${avgZ.toFixed(2)}</td>
+      <td style="${avg1 === minAvg ? 'color:#2f5e2f;background:#dfeedf;' : ''}">$${avg1.toFixed(2)}</td>
+      <td style="${avgS === minAvg ? 'color:#2f5e2f;background:#dfeedf;' : ''}">$${avgS.toFixed(2)}</td>
+    </tr>`;
+  }
+
+  function renderMistakeProofing(bestUnitCost) {
+    const vol = Math.max(100, parseFloat(document.getElementById("mp-vol").value) || 10000);
+    const rework = Math.max(0, parseFloat(document.getElementById("mp-rework").value) || 0);
+    const months = parseInt(document.getElementById("mp-months").value, 10);
+    document.getElementById("mp-months-val").textContent = `${months} months`;
+
+    const effP = kState.twist ? ((1 - kState.qBad) * kState.pGood + kState.qBad * kState.pBad) : kState.p;
+    const annualRework = vol * effP * rework;
+    const annualPlan = vol * bestUnitCost;
+    const annualTotal = annualRework + annualPlan;
+    const maxBudget = annualTotal * (months / 12);
+
+    document.getElementById("mp-budget").textContent = "$" + Math.round(maxBudget).toLocaleString();
+    document.getElementById("mp-detail").textContent =
+      `Annual rework ($${Math.round(annualRework).toLocaleString()}) + best plan ($${Math.round(annualPlan).toLocaleString()}) = $${Math.round(annualTotal).toLocaleString()}/yr`;
+  }
+
+  function renderTab2() {
+    document.getElementById("k-N-val").textContent = String(kState.N);
+    document.getElementById("k-n-val").textContent = String(kState.n);
+    document.getElementById("k-c-val").textContent = String(kState.c);
+    document.getElementById("k-p-val").textContent = `${(kState.p * 100).toFixed(1)}%`;
+    document.getElementById("k-k1-val").textContent = `$${kState.k1.toFixed(2)}`;
+    document.getElementById("k-k2-val").textContent = `$${kState.k2.toFixed(2)}`;
+    document.getElementById("k-pgood-val").textContent = `${(kState.pGood * 100).toFixed(1)}%`;
+    document.getElementById("k-pbad-val").textContent = `${(kState.pBad * 100).toFixed(0)}%`;
+    document.getElementById("k-qbad-val").textContent = `${(kState.qBad * 100).toFixed(0)}%`;
+
+    const costs = currentExpectedCosts();
+    const minC = Math.min(costs.zero, costs.hundred, costs.samp);
+    const eps = 1e-6;
+
+    document.getElementById("k-cost-zero").textContent = `$${costs.zero.toFixed(2)}`;
+    document.getElementById("k-unit-zero").textContent = `$${(costs.zero / kState.N).toFixed(2)} / unit`;
+    document.getElementById("k-cost-100").textContent = `$${costs.hundred.toFixed(2)}`;
+    document.getElementById("k-unit-100").textContent = `$${(costs.hundred / kState.N).toFixed(2)} / unit`;
+    document.getElementById("k-cost-samp").textContent = `$${costs.samp.toFixed(2)}`;
+    document.getElementById("k-unit-samp").textContent = `$${(costs.samp / kState.N).toFixed(2)} / unit`;
+
+    const isZ = Math.abs(costs.zero - minC) < eps;
+    const is1 = Math.abs(costs.hundred - minC) < eps;
+    const isS = Math.abs(costs.samp - minC) < eps && !isZ && !is1;
+
+    document.getElementById("card-cost-zero").classList.toggle("winner", isZ);
+    document.getElementById("card-cost-100").classList.toggle("winner", is1);
+    document.getElementById("card-cost-samp").classList.toggle("winner", isS);
+    document.getElementById("win-zero").innerHTML = isZ ? '<span class="winner-badge">Lowest</span>' : "";
+    document.getElementById("win-100").innerHTML = is1 ? '<span class="winner-badge">Lowest</span>' : "";
+    document.getElementById("win-samp").innerHTML = isS ? '<span class="winner-badge">Lowest</span>' : "";
+
+    const ratio = kState.k1 / kState.k2;
+    document.getElementById("k-ratio").textContent = `${(ratio * 100).toFixed(1)}%`;
+
+    const insightEl = document.getElementById("k-insight");
+    if (!kState.twist) {
+      insightEl.className = "insight-box";
+      if (Math.abs(kState.p - ratio) < 0.001) {
+        document.getElementById("k-rule-status").textContent = `p = k1/k2 (Break-even!)`;
+        insightEl.innerHTML = `<strong>Exact Break-Even:</strong> At p = k<sub>1</sub>/k<sub>2</sub> = ${(ratio * 100).toFixed(1)}%, all three plans have the exact same expected cost ($${costs.zero.toFixed(2)}/lot).`;
+      } else if (kState.p < ratio) {
+        document.getElementById("k-rule-status").textContent = `p (${(kState.p * 100).toFixed(1)}%) < ${(ratio * 100).toFixed(1)}% → Zero Insp.`;
+        insightEl.innerHTML =
+          `<strong>Deming's All-or-None Rule:</strong> Because p (${(kState.p * 100).toFixed(1)}%) &lt; k<sub>1</sub>/k<sub>2</sub> (${(ratio * 100).toFixed(1)}%), ` +
+          `<strong>Zero Inspection ($${costs.zero.toFixed(2)})</strong> is always cheapest. Acceptance sampling ($${costs.samp.toFixed(2)}) costs <strong>$${(costs.samp - costs.zero).toFixed(2)} more per lot</strong> without ever winning.`;
+      } else {
+        document.getElementById("k-rule-status").textContent = `p (${(kState.p * 100).toFixed(1)}%) > ${(ratio * 100).toFixed(1)}% → 100% Insp.`;
+        insightEl.innerHTML =
+          `<strong>Deming's All-or-None Rule:</strong> Because p (${(kState.p * 100).toFixed(1)}%) &gt; k<sub>1</sub>/k<sub>2</sub> (${(ratio * 100).toFixed(1)}%), ` +
+          `<strong>100% Inspection ($${costs.hundred.toFixed(2)})</strong> is always cheapest. Acceptance sampling ($${costs.samp.toFixed(2)}) lets defects slip through and costs <strong>$${(costs.samp - costs.hundred).toFixed(2)} more per lot</strong>.`;
+      }
+    } else {
+      insightEl.className = "insight-box twist";
+      const avgP = (1 - kState.qBad) * kState.pGood + kState.qBad * kState.pBad;
+      document.getElementById("k-rule-status").textContent = `Avg p = ${(avgP * 100).toFixed(1)}% (Mixed)`;
+      if (isS) {
+        insightEl.innerHTML =
+          `<strong>Plot Twist — Acceptance Sampling Wins!</strong> Because the supplier is <em>unstable</em> (${Math.round((1 - kState.qBad) * 100)}% good lots at ${(kState.pGood * 100).toFixed(1)}% and ${Math.round(kState.qBad * 100)}% rogue lots at ${(kState.pBad * 100).toFixed(0)}%), ` +
+          `sampling accepts ${(costs.paGood * 100).toFixed(0)}% of good lots cheaply and catches ${((1 - costs.paBad) * 100).toFixed(0)}% of rogue lots! ` +
+          `<strong>This is the ONLY economic justification for acceptance sampling</strong> — and even then, fixing the supplier's stability is the real cure.`;
+      } else {
+        insightEl.innerHTML =
+          `<strong>Unstable Supplier Active:</strong> Try a larger lot/sample (e.g., Lot 500, n=13, c=0 with k<sub>1</sub>=$5, k<sub>2</sub>=$100) so good lots pass (p<sub>good</sub> &lt; k<sub>1</sub>/k<sub>2</sub>) and rogue lots get caught (p<sub>bad</sub> &gt; k<sub>1</sub>/k<sub>2</sub>) to see Acceptance Sampling beat both 0% and 100%!`;
+      }
+    }
+
+    drawK1K2Chart();
+    renderMistakeProofing(minC / kState.N);
+  }
+
+  // Event listeners for Tab 2
+  elKN.addEventListener("input", () => {
+    kState.N = parseInt(elKN.value, 10);
+    elKn.max = Math.min(200, kState.N);
+    if (kState.n > kState.N) { kState.n = kState.N; elKn.value = kState.n; }
+    if (kState.c >= kState.n) { kState.c = Math.max(0, kState.n - 1); elKc.value = kState.c; }
+    renderTab2();
+  });
+  elKn.addEventListener("input", () => {
+    kState.n = parseInt(elKn.value, 10);
+    elKc.max = Math.min(20, Math.max(0, kState.n - 1));
+    if (kState.c >= kState.n) { kState.c = Math.max(0, kState.n - 1); elKc.value = kState.c; }
+    renderTab2();
+  });
+  elKc.addEventListener("input", () => { kState.c = parseInt(elKc.value, 10); renderTab2(); });
+  elKp.addEventListener("input", () => { kState.p = parseFloat(elKp.value) / 100; renderTab2(); });
+  elKk1.addEventListener("input", () => { kState.k1 = parseFloat(elKk1.value); renderTab2(); });
+  elKk2.addEventListener("input", () => { kState.k2 = parseFloat(elKk2.value); renderTab2(); });
+  elPGood.addEventListener("input", () => { kState.pGood = parseFloat(elPGood.value) / 100; renderTab2(); });
+  elPBad.addEventListener("input", () => { kState.pBad = parseFloat(elPBad.value) / 100; renderTab2(); });
+  elQBad.addEventListener("input", () => { kState.qBad = parseFloat(elQBad.value) / 100; renderTab2(); });
+
+  elTwist.addEventListener("change", () => {
+    kState.twist = elTwist.checked;
+    if (kState.twist && kState.N === 10 && kState.k2 === 15) {
+      // Load an illuminating unstable scenario right away
+      kState.N = 200; kState.n = 15; kState.c = 0; kState.k1 = 2; kState.k2 = 30;
+      kState.pGood = 0.005; kState.pBad = 0.35; kState.qBad = 0.20;
+    }
+    syncKSlidersFromState();
+    renderTab2();
+    dealLots(10);
+  });
+
+  ["mp-vol", "mp-rework", "mp-months"].forEach(id => {
+    document.getElementById(id).addEventListener("input", () => renderTab2());
+  });
+
+  document.querySelectorAll("[data-k1k2-preset]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.k1k2Preset;
+      kState.twist = false;
+      if (id === "g1") { kState.N = 10; kState.n = 3; kState.c = 0; kState.p = 0.25; kState.k1 = 1; kState.k2 = 10; }
+      else if (id === "g2") { kState.N = 10; kState.n = 3; kState.c = 0; kState.p = 0.25; kState.k1 = 5; kState.k2 = 10; }
+      else if (id === "g3") { kState.N = 10; kState.n = 3; kState.c = 0; kState.p = 0.25; kState.k1 = 5; kState.k2 = 25; }
+      else if (id === "g4") { kState.N = 10; kState.n = 3; kState.c = 0; kState.p = 0.25; kState.k1 = 5; kState.k2 = 15; }
+      else if (id === "ansi1") { kState.N = 500; kState.n = 50; kState.c = 1; kState.p = 0.03; kState.k1 = 2; kState.k2 = 40; }
+      else if (id === "ansi25") { kState.N = 500; kState.n = 50; kState.c = 3; kState.p = 0.05; kState.k1 = 2; kState.k2 = 40; }
+      else if (id === "ansic0") { kState.N = 500; kState.n = 13; kState.c = 0; kState.p = 0.03; kState.k1 = 2; kState.k2 = 40; }
+      syncKSlidersFromState();
+      renderTab2();
+      dealLots(10);
+    });
+  });
+
+  document.getElementById("btn-deal-10").addEventListener("click", () => dealLots(10));
+  document.getElementById("btn-deal-100").addEventListener("click", () => dealLots(100));
+
+  /* =========================================================================
+   * 7. TAB 3: CONFIDENCE INTERVALS & IMPROVEMENT SAMPLE SIZE
+   * ========================================================================= */
+  const elCiConf = document.getElementById("ci-conf");
+  const elCiUnits = document.getElementById("ci-units");
+  const elCiOpps = document.getElementById("ci-opps");
+  const elCiDefects = document.getElementById("ci-defects");
+
+  const elSsP1 = document.getElementById("ss-p1");
+  const elSsP2 = document.getElementById("ss-p2");
+  const elSsConf = document.getElementById("ss-conf");
+  const elSsPower = document.getElementById("ss-power");
+  const elSsOpps = document.getElementById("ss-opps");
+  const elSsFactor = document.getElementById("ss-factor");
+
+  function drawCIChart(ci, conf) {
+    const canvas = document.getElementById("canvas-ci");
+    const { ctx, w, h } = setupCanvas(canvas);
+    const pad = { top: 28, right: 24, bottom: 42, left: 24 };
+    const pw = w - pad.left - pad.right;
+    const cy = pad.top + (h - pad.top - pad.bottom) * 0.52;
+
+    const pMax = Math.min(1, Math.max(0.10, ci.high * 1.28));
+    const xOf = p => pad.left + (p / pMax) * pw;
+
+    // Axis line
+    ctx.strokeStyle = "#c8b89a";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, cy + 28);
+    ctx.lineTo(pad.left + pw, cy + 28);
+    ctx.stroke();
+
+    // Ticks
+    ctx.font = "600 10px Montserrat, Arial";
+    ctx.fillStyle = "#7a6a52";
+    ctx.textAlign = "center";
+    for (let i = 0; i <= 5; i++) {
+      const pv = (pMax * i) / 5;
+      const x = xOf(pv);
+      ctx.beginPath();
+      ctx.moveTo(x, cy + 24);
+      ctx.lineTo(x, cy + 32);
+      ctx.stroke();
+      ctx.fillText((pv * 100).toFixed(1) + "%", x, cy + 45);
+    }
+
+    // CI interval bar
+    const xL = xOf(ci.low), xN = xOf(ci.nom), xH = xOf(ci.high);
+    ctx.fillStyle = "rgba(212, 146, 74, 0.28)";
+    ctx.fillRect(xL, cy - 12, Math.max(2, xH - xL), 24);
+
+    ctx.strokeStyle = "#8b5e2a";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(xL, cy);
+    ctx.lineTo(xH, cy);
+    ctx.stroke();
+
+    // End caps
+    [xL, xH].forEach((x, idx) => {
+      ctx.strokeStyle = idx === 0 ? "#5c7a5c" : "#D84426";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x, cy - 16);
+      ctx.lineTo(x, cy + 16);
+      ctx.stroke();
+    });
+
+    // Nominal dot
+    ctx.fillStyle = "#2c2416";
+    ctx.beginPath();
+    ctx.arc(xN, cy, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Labels
+    ctx.font = "800 11px Montserrat, Arial";
+    ctx.fillStyle = "#5c7a5c";
+    ctx.textAlign = "left";
+    ctx.fillText(`Low: ${(ci.low * 100).toFixed(2)}%`, Math.min(xL, w - 120), cy - 22);
+
+    ctx.fillStyle = "#D84426";
+    ctx.textAlign = "right";
+    ctx.fillText(`Upper (${Math.round(conf * 100)}% CI): ${(ci.high * 100).toFixed(2)}%`, Math.max(xH, 160), cy - 22);
+
+    ctx.fillStyle = "#7a6a52";
+    ctx.font = "700 10.5px Montserrat, Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("True Population Defect Rate (%)", pad.left + pw / 2, h - 6);
+  }
+
+  function drawFactorChart(factor, conf, power, opps, curP1, curN) {
+    const canvas = document.getElementById("canvas-factor");
+    const { ctx, w, h } = setupCanvas(canvas);
+    const pad = { top: 22, right: 20, bottom: 40, left: 62 };
+    const pw = w - pad.left - pad.right;
+    const ph = h - pad.top - pad.bottom;
+
+    // Starting PPMs on log scale: 100 PPM (0.01%) to 200,000 PPM (20%)
+    const pts = [];
+    const logPMin = Math.log10(0.0002); // 200 PPM
+    const logPMax = Math.log10(0.25);   // 25%
+    let maxN = 100;
+    for (let i = 0; i <= 60; i++) {
+      const p1 = Math.pow(10, logPMin + (logPMax - logPMin) * (i / 60));
+      const p2 = p1 / factor;
+      const nUnits = Math.ceil(sampleSizeTwoProp(p1, p2, conf, power) / opps);
+      pts.push({ p1, nUnits });
+      if (nUnits > maxN) maxN = nUnits;
+    }
+
+    const logNMin = Math.log10(10);
+    const logNMax = Math.log10(Math.max(1000, maxN * 1.4));
+
+    const xOf = p => pad.left + ((Math.log10(p) - logPMin) / (logPMax - logPMin)) * pw;
+    const yOf = n => pad.top + (1 - (Math.log10(Math.max(10, n)) - logNMin) / (logNMax - logNMin)) * ph;
+
+    // Horizontal log grid (10, 100, 1k, 10k, 100k, 1M)
+    ctx.strokeStyle = "#e0d6c5";
+    ctx.lineWidth = 1;
+    ctx.font = "600 10px Montserrat, Arial";
+    ctx.fillStyle = "#7a6a52";
+    ctx.textAlign = "right";
+    [10, 100, 1000, 10000, 100000, 1000000].forEach(nv => {
+      if (Math.log10(nv) < logNMin || Math.log10(nv) > logNMax) return;
+      const y = yOf(nv);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(pad.left + pw, y);
+      ctx.stroke();
+      const lbl = nv >= 1000000 ? (nv / 1000000) + "M" : nv >= 1000 ? (nv / 1000) + "k" : String(nv);
+      ctx.fillText(lbl, pad.left - 6, y + 3);
+    });
+
+    // Vertical log grid
+    ctx.textAlign = "center";
+    [
+      { p: 0.0005, lbl: "500 PPM" },
+      { p: 0.001, lbl: "0.1%" },
+      { p: 0.005, lbl: "0.5%" },
+      { p: 0.01, lbl: "1%" },
+      { p: 0.05, lbl: "5%" },
+      { p: 0.20, lbl: "20%" }
+    ].forEach(t => {
+      const x = xOf(t.p);
+      ctx.beginPath();
+      ctx.moveTo(x, pad.top);
+      ctx.lineTo(x, pad.top + ph);
+      ctx.stroke();
+      ctx.fillText(t.lbl, x, pad.top + ph + 14);
+    });
+
+    // Curve
+    ctx.strokeStyle = "#8b5e2a";
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    pts.forEach((pt, idx) => {
+      const x = xOf(pt.p1), y = yOf(pt.nUnits);
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Current p1 dot
+    if (curP1 >= 0.0002 && curP1 <= 0.25 && isFinite(curN)) {
+      const cx = xOf(curP1), cy = yOf(curN);
+      ctx.fillStyle = "#D84426";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "800 10.5px Montserrat, Arial";
+      ctx.textAlign = cx > pad.left + pw * 0.65 ? "right" : "left";
+      const dx = cx > pad.left + pw * 0.65 ? -8 : 8;
+      ctx.fillText(`Your plan: ${curN.toLocaleString()} units`, cx + dx, Math.max(pad.top + 12, cy - 8));
+    }
+
+    ctx.fillStyle = "#7a6a52";
+    ctx.font = "700 10.5px Montserrat, Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(`Starting Defect Rate p1 (Log Scale) — Sample Size for ${factor}× Reduction`, pad.left + pw / 2, h - 6);
+  }
+
+  function renderTab3() {
+    // Part A: CI
+    const conf = parseInt(elCiConf.value, 10) / 100;
+    const units = parseInt(elCiUnits.value, 10);
+    const opps = parseInt(elCiOpps.value, 10);
+    const tops = units * opps;
+    elCiDefects.max = Math.min(200, tops);
+    let defects = Math.min(parseInt(elCiDefects.value, 10), tops);
+    elCiDefects.value = defects;
+
+    document.getElementById("ci-conf-val").textContent = `${Math.round(conf * 100)}%`;
+    document.getElementById("ci-units-val").textContent = units.toLocaleString();
+    document.getElementById("ci-opps-val").textContent = String(opps);
+    document.getElementById("ci-defects-val").textContent = String(defects);
+
+    const ci = clopperPearsonCI(defects, tops, conf);
+    document.getElementById("ci-low-pct").textContent = `${(ci.low * 100).toFixed(2)}%`;
+    document.getElementById("ci-low-ppm").textContent = `${Math.round(ci.low * 1e6).toLocaleString()} PPM`;
+    document.getElementById("ci-nom-pct").textContent = `${(ci.nom * 100).toFixed(2)}%`;
+    document.getElementById("ci-nom-ppm").textContent = `${Math.round(ci.nom * 1e6).toLocaleString()} PPM (TOPs: ${tops.toLocaleString()})`;
+    document.getElementById("ci-high-pct").textContent = `${(ci.high * 100).toFixed(2)}%`;
+    document.getElementById("ci-high-ppm").textContent = `${Math.round(ci.high * 1e6).toLocaleString()} PPM`;
+
+    const ciInsight = document.getElementById("ci-insight");
+    if (defects === 0) {
+      const oneSided = 1 - Math.pow(1 - conf, 1 / tops);
+      ciInsight.innerHTML =
+        `<strong>The "Zero Defects" Trap:</strong> Inspecting <strong>${units.toLocaleString()} units</strong> (${tops.toLocaleString()} opportunities) and finding <strong>0 defects</strong> ` +
+        `does <em>not</em> mean your defect rate is 0%! At ${Math.round(conf * 100)}% confidence, the true defect rate could still be as high as ` +
+        `<strong>${(ci.high * 100).toFixed(2)}%</strong> (two-sided) or <strong>${(oneSided * 100).toFixed(2)}%</strong> (one-sided / Rule of 3).`;
+    } else {
+      ciInsight.innerHTML =
+        `<strong>Interval Summary:</strong> With <strong>${defects}</strong> defects in <strong>${tops.toLocaleString()}</strong> total opportunities, ` +
+        `we are ${Math.round(conf * 100)}% confident the true defect rate lies between <strong>${(ci.low * 100).toFixed(2)}%</strong> and <strong>${(ci.high * 100).toFixed(2)}%</strong>.`;
+    }
+    drawCIChart(ci, conf);
+
+    // Part B: Sample Size to Prove Improvement
+    let p1 = parseFloat(elSsP1.value) / 100;
+    let p2 = parseFloat(elSsP2.value) / 100;
+    if (p2 >= p1) {
+      p2 = Math.max(0, +(p1 - 0.001).toFixed(4));
+      elSsP2.value = (p2 * 100).toFixed(1);
+    }
+    const ssConf = parseFloat(elSsConf.value);
+    const ssPower = parseFloat(elSsPower.value);
+    const ssOpps = parseInt(elSsOpps.value, 10);
+    const factor = parseFloat(elSsFactor.value);
+
+    document.getElementById("ss-p1-val").textContent = `${(p1 * 100).toFixed(1)}% (${Math.round(p1 * 1e6).toLocaleString()} PPM)`;
+    document.getElementById("ss-p2-val").textContent = `${(p2 * 100).toFixed(1)}% (${Math.round(p2 * 1e6).toLocaleString()} PPM)`;
+    document.getElementById("ss-opps-val").textContent = String(ssOpps);
+    const redPct = ((1 - 1 / factor) * 100).toFixed(0);
+    document.getElementById("ss-factor-val").textContent = `${factor}× reduction (${redPct}% fewer)`;
+
+    const nOpp = sampleSizeTwoProp(p1, p2, ssConf, ssPower);
+    const nUnits = Math.ceil(nOpp / ssOpps);
+    const zeroN = Math.ceil(Math.log(1 - ssConf) / Math.log(1 - p1) / ssOpps);
+
+    document.getElementById("ss-n-units").textContent = isFinite(nUnits) ? nUnits.toLocaleString() : "—";
+    document.getElementById("ss-n-total").textContent = isFinite(nUnits)
+      ? `${(nUnits * 2).toLocaleString()} total units (Before + After)`
+      : "Set p2 < p1";
+
+    const impFactor = p2 > 0 ? (p1 / p2) : Infinity;
+    document.getElementById("ss-imp-factor").textContent = isFinite(impFactor) ? `${impFactor.toFixed(1)}×` : "∞ (Zero)";
+    document.getElementById("ss-imp-pct").textContent = `${(((p1 - p2) / p1) * 100).toFixed(1)}% defect reduction`;
+    document.getElementById("ss-zero-n").textContent = isFinite(zeroN) ? zeroN.toLocaleString() : "—";
+
+    document.getElementById("ss-insight").innerHTML =
+      `<strong>Why Attribute Data Gets Expensive:</strong> To statistically confirm a drop from <strong>${(p1 * 100).toFixed(1)}%</strong> to <strong>${(p2 * 100).toFixed(1)}%</strong> ` +
+      `(${Math.round(ssConf * 100)}% confidence, ${Math.round(ssPower * 100)}% power), you need <strong>${nUnits.toLocaleString()} units per state</strong> ` +
+      `(${(nUnits * 2).toLocaleString()} total). As starting defect rates approach low PPM levels, pass/fail sample sizes explode — which is why Quality Engineers switch to continuous (variables) measurements whenever possible!`;
+
+    drawFactorChart(factor, ssConf, ssPower, ssOpps, p1, nUnits);
+  }
+
+  [elCiConf, elCiUnits, elCiOpps, elCiDefects, elSsP1, elSsP2, elSsConf, elSsPower, elSsOpps, elSsFactor].forEach(el => {
+    el.addEventListener("input", renderTab3);
+    el.addEventListener("change", renderTab3);
+  });
+
+  document.querySelectorAll("[data-ci-preset]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.ciPreset;
+      elCiConf.value = 95; elCiOpps.value = 1;
+      if (id === "zero30") { elCiUnits.value = 30; elCiDefects.value = 0; }
+      else if (id === "zero100") { elCiUnits.value = 100; elCiDefects.value = 0; }
+      else if (id === "two50") { elCiUnits.value = 50; elCiDefects.value = 2; }
+      else if (id === "ten200") { elCiUnits.value = 200; elCiDefects.value = 10; }
+      renderTab3();
+    });
+  });
+
+  document.querySelectorAll("[data-ss-preset]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.ssPreset;
+      if (id === "10to5") { elSsP1.value = 10; elSsP2.value = 5; }
+      else if (id === "5to25") { elSsP1.value = 5; elSsP2.value = 2.5; }
+      else if (id === "2to1") { elSsP1.value = 2; elSsP2.value = 1; }
+      else if (id === "1to05") { elSsP1.value = 1; elSsP2.value = 0.5; }
+      else if (id === "5to1") { elSsP1.value = 5; elSsP2.value = 1; }
+      renderTab3();
+    });
+  });
+
+  /* =========================================================================
+   * 8. INITIALIZATION & RESIZE
+   * ========================================================================= */
+  window.addEventListener("resize", () => {
+    const active = document.querySelector(".tab-panel.active");
+    if (!active) return;
+    if (active.id === "panel-1") renderTab1();
+    if (active.id === "panel-2") renderTab2();
+    if (active.id === "panel-3") renderTab3();
+  });
+
+  syncFromZ14();
+  syncKSlidersFromState();
+  dealLots(10);
+  renderTab2();
+  renderTab3();
+})();
+</script>
+</body>
+</html>

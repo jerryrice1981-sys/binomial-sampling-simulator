@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Instructor Guide — Binomial &amp; Acceptance Sampling Simulator | The Quality Breakdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@700;900&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --tqbd-primary: #8b5e2a;
+    --tqbd-bg: #faf7f2;
+    --tqbd-surface: #f5f0e8;
+    --tqbd-text: #2c2416;
+    --tqbd-accent: #5c7a5c;
+    --tqbd-secondary: #d4c5a9;
+    --tqbd-muted: #ede6d8;
+    --tqbd-label: #7a6a52;
+    --tqbd-alert: #c8673a;
+    --tqbd-terracotta: #D84426;
+    --tqbd-border: #c8b89a;
+    --radius-lg: 12px;
+    --radius-md: 8px;
+    --shadow-card: 0 2px 10px rgba(44, 36, 22, 0.06);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--tqbd-bg); color: var(--tqbd-text);
+    font-family: "Montserrat", Arial, sans-serif;
+    font-size: 14px; line-height: 1.62;
+  }
+  .guide-wrap { max-width: 1060px; margin: 0 auto; padding: 18px 20px 48px; }
+  .guide-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 16px 20px; margin-bottom: 18px;
+    background: var(--tqbd-surface); border: 1px solid var(--tqbd-border);
+    border-left: 6px solid var(--tqbd-primary); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+  }
+  .badge {
+    display: inline-block; background: var(--tqbd-primary); color: var(--tqbd-bg);
+    font-size: 10.5px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase;
+    padding: 3px 10px; border-radius: 999px; margin-bottom: 6px;
+  }
+  .guide-title {
+    margin: 0 0 4px; font-family: "Lato", Arial, sans-serif; font-weight: 900; font-size: 26px;
+    line-height: 1.15; color: var(--tqbd-primary);
+  }
+  .guide-title span { color: var(--tqbd-text); border-bottom: 3px solid var(--tqbd-alert); padding-bottom: 1px; }
+  .guide-sub { margin: 0; font-size: 13px; color: var(--tqbd-label); }
+  .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    appearance: none; text-decoration: none; border: 1px solid var(--tqbd-border);
+    background: var(--tqbd-bg); color: var(--tqbd-text);
+    font-family: "Montserrat", Arial, sans-serif; font-size: 12px; font-weight: 600;
+    padding: 7px 13px; border-radius: var(--radius-md); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: var(--tqbd-muted); border-color: var(--tqbd-primary); }
+  .btn-primary { background: var(--tqbd-primary); border-color: var(--tqbd-primary); color: var(--tqbd-bg); }
+  .btn-primary:hover { background: #734d21; border-color: #734d21; }
+
+  .card {
+    background: var(--tqbd-surface); border: 1px solid var(--tqbd-border);
+    border-radius: var(--radius-lg); padding: 18px 22px; margin-bottom: 16px;
+    box-shadow: var(--shadow-card);
+  }
+  h2 {
+    margin: 0 0 10px; font-family: "Lato", Arial, sans-serif; font-weight: 900; font-size: 19px;
+    color: var(--tqbd-primary); border-bottom: 2px solid var(--tqbd-secondary); padding-bottom: 5px;
+  }
+  h3 { margin: 14px 0 6px; font-family: "Lato", Arial, sans-serif; font-size: 15.5px; color: var(--tqbd-text); }
+  p { margin: 0 0 10px; }
+  ul, ol { margin: 0 0 10px; padding-left: 22px; }
+  li { margin-bottom: 5px; }
+
+  .cue-box {
+    background: var(--tqbd-bg); border: 1px solid var(--tqbd-border);
+    border-left: 5px solid var(--tqbd-primary); border-radius: var(--radius-md);
+    padding: 12px 16px; margin: 10px 0;
+  }
+  .cue-box.alert { border-left-color: var(--tqbd-alert); background: #fdf6f0; }
+  .cue-title {
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+    color: var(--tqbd-primary); margin-bottom: 4px;
+  }
+  .cue-box.alert .cue-title { color: var(--tqbd-alert); }
+
+  table {
+    width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px;
+    background: var(--tqbd-bg);
+  }
+  th, td { border: 1px solid var(--tqbd-border); padding: 7px 10px; text-align: left; }
+  th { background: var(--tqbd-muted); font-weight: 700; }
+
+  .footer {
+    text-align: center; font-size: 12px; color: var(--tqbd-label);
+    margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--tqbd-border);
+  }
+  @media print {
+    .header-actions { display: none; }
+    body { background: #fff; }
+    .card { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="guide-wrap">
+  <header class="guide-header">
+    <div>
+      <div class="badge">Instructor Guide</div>
+      <h1 class="guide-title">Binomial &amp; <span>Acceptance Sampling</span> Simulator</h1>
+      <p class="guide-sub">Facilitation script, live demo cues, mathematical notes &amp; debrief questions</p>
+    </div>
+    <div class="header-actions">
+      <a class="btn btn-primary" href="index.html">&larr; Open Simulator</a>
+      <a class="btn" href="learner-guide.html">Learner Guide</a>
+      <button class="btn" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2>1. Suggested 45-Minute Teaching Arc</h2>
+    <table>
+      <thead>
+        <tr><th>Time</th><th>Module</th><th>Core Teaching Point</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>0–12 min</td><td>Tab 1: ANSI Z1.4 &amp; OC Curves</td><td>Demystify AQL tables. Show why "AQL 1.0%" does NOT cap outgoing defects at 1% — use the OC curve to reveal Consumer's Risk (LTPD).</td></tr>
+        <tr><td>12–28 min</td><td>Tab 2: Deming's k<sub>1</sub>/k<sub>2</sub> Game</td><td>Run the 4 classroom groups live using <strong>Deal 10 Lots</strong> + <strong>Run 100 Lots</strong>. Land Deming's rule (p &lt; k<sub>1</sub>/k<sub>2</sub> &rarr; 0%; p &gt; k<sub>1</sub>/k<sub>2</sub> &rarr; 100%).</td></tr>
+        <tr><td>28–35 min</td><td>Tab 2: Plot Twist + Poka-Yoke</td><td>Flip <strong>Unstable Supplier</strong> ON to show the one case where sampling wins — then pivot to the <strong>Mistake-Proofing Payback</strong> calculator to show why prevention beats all inspection.</td></tr>
+        <tr><td>35–45 min</td><td>Tab 3: CI &amp; Improvement Sample Size</td><td>Expose the "0 defects in 30 parts" fallacy, then walk down the Factor Reduction curve to show why attribute data breaks down at low PPMs.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>2. Live Demo Script — Tab 1 (ANSI Z1.4)</h2>
+    <div class="cue-box">
+      <div class="cue-title">Opening Question to the Room</div>
+      <p style="margin-bottom:0;"><em>"If we inspect incoming lots of 500 parts to AQL 1.0% Normal, and a supplier ships us a lot that is 3% defective, what are the odds we catch it?"</em> Poll the room — most people guess 80–95%. Then point to <strong>P(Accept) = 55.5%</strong>. We only catch it 44.5% of the time!</p>
+    </div>
+    <ul>
+      <li><strong>Click directly in the Z1.4 table</strong> to show how arrows (&darr; / &uarr;) force you to change sample size when a cell has no valid Ac/Re pair.</li>
+      <li><strong>Compare Normal vs. Tightened</strong> (switch the Severity dropdown): show how the OC curve shifts left, punishing a supplier who has had recent rejections.</li>
+      <li>Click <strong>Send This Plan to k1/k2 Game &rarr;</strong> to transition seamlessly into economics.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>3. Facilitating Deming's k<sub>1</sub>/k<sub>2</sub> Game — Tab 2</h2>
+    <p>This tab directly digitizes the playing-card game (3 decks, 10 lots of 10 cards, diamonds = 25% defects, n = 3, c = 0). You can run it purely on screen or use it to debrief physical card-deck groups.</p>
+
+    <div class="cue-box">
+      <div class="cue-title">Step-by-Step Facilitation</div>
+      <ol style="margin-bottom:0;">
+        <li>Click <strong>Grp 1 ($1/$10)</strong> through <strong>Grp 4 ($5/$15)</strong> and ask learners to watch the <strong>green "Lowest" badge</strong> jump between Zero Inspection and 100% Inspection — never landing on Acceptance Sampling.</li>
+        <li>Hit <strong>Deal 10 Lots</strong> a few times. Point out that in a single 10-lot trial, random sampling noise can occasionally make sampling look close (just like poorly shuffled cards in the physical game!). Hit <strong>Run 100 Lots (Avg)</strong> to show the law of large numbers converging on Deming's curve.</li>
+        <li><strong>The Plot Twist:</strong> Ask <em>"Wait — is acceptance sampling EVER economical?"</em> Then flip <strong>Plot Twist: Unstable Supplier</strong> ON. Explain that Deming's theorem assumes a <em>statistically stable</em> process (constant p). When a supplier has mostly good lots (0.5%) mixed with occasional catastrophic lots (35%), sampling catches the rogue lots cheaply.</li>
+        <li><strong>The Pivot to Prevention:</strong> Scroll to the <strong>Mistake-Proofing (Poka-Yoke) Payback</strong> box. Even the "best" inspection plan still pays for inspection or rework forever. Show how much capital a 6-month payback justifies to eliminate the root cause permanently.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>4. Facilitating Tab 3 (Confidence Intervals &amp; Sample Size)</h2>
+    <div class="cue-box alert">
+      <div class="cue-title">High-Impact Demo: "We Ran 30 Parts and Got Zero Defects!"</div>
+      <p style="margin-bottom:0;">Click <strong>0 / 30</strong> in Part A. Ask the room: <em>"Would you ship this to a customer with a 2% defect spec?"</em> The 95% Clopper-Pearson upper bound is <strong>11.57%</strong> (one-sided Rule of 3 is 9.5%). Then slide Units up to 150 to show how many consecutive defect-free units it actually takes to get under 2%.</p>
+    </div>
+    <ul>
+      <li>In <strong>Part B</strong>, step through the 2&times; reduction presets (10%&rarr;5%, 5%&rarr;2.5%, 2%&rarr;1%, 1%&rarr;0.5%) while pointing at the red dot climbing the log-scale <strong>Factor Reduction Curve</strong>.</li>
+      <li><strong>Debrief Question:</strong> <em>"If you need 3,700 parts before and 3,700 parts after just to prove you cut defects from 1% to 0.5%, what should you do instead?"</em> &rarr; Measure a <strong>continuous variable</strong> (e.g., solder thickness, torque, diameter) where 30 parts give massive statistical power!</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>5. Mathematical Notes (For Advanced Q&amp;A)</h2>
+    <ul>
+      <li><strong>Binomial vs. Hypergeometric:</strong> Tab 1 uses exact Binomial probabilities (standard for ANSI Z1.4 / MIL-STD-105E Type B OC curves representing a continuous production stream).</li>
+      <li><strong>k<sub>1</sub>/k<sub>2</sub> Expected Cost (Rectifying Inspection):</strong> Zero = <em>N &middot; p &middot; k<sub>2</sub></em>; 100% = <em>N &middot; k<sub>1</sub></em>; Sampling = <em>ATI &middot; k<sub>1</sub> + P<sub>a</sub>(N &minus; n)p &middot; k<sub>2</sub></em>, where <em>ATI = n + (1 &minus; P<sub>a</sub>)(N &minus; n)</em>. Because <em>0 &lt; P<sub>a</sub> &lt; 1</em>, Sampling is strictly a weighted average of <em>k<sub>1</sub></em> and <em>p &middot; k<sub>2</sub></em> and can never beat the minimum of the two for constant <em>p</em>.</li>
+      <li><strong>Confidence Intervals:</strong> Exact two-sided Clopper-Pearson bounds computed via the regularized incomplete beta inverse (Beta distribution tails).</li>
+      <li><strong>Two-Proportion Sample Size:</strong> One-sided normal approximation (Fleiss/pooled null variance) for testing <em>H<sub>1</sub>: p<sub>2</sub> &lt; p<sub>1</sub></em> at user-selected Confidence (1 &minus; &alpha;) and Power (1 &minus; &beta;).</li>
+    </ul>
+  </section>
+
+  <footer class="footer">
+    <strong>The Quality Breakdown</strong> — Instructor Guide · Binomial &amp; Acceptance Sampling Simulator
+  </footer>
+</div>
+</body>
+</html>
